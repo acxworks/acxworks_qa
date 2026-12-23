@@ -1,0 +1,57 @@
+{
+  "$id": "qa-unit-test-cases/output.schema.json",
+  "title": "qa-unit-test-cases output",
+  "description": "The test cases are shown in Claude Code from the template; the approved version stays in the conversation for the run skills. Nothing is saved, and no status or signal is recorded.",
+  "type": "object",
+  "required": ["unit_id", "result", "case_counts"],
+  "additionalProperties": false,
+  "properties": {
+    "unit_id": {"type": "string"},
+    "result": {
+      "enum": ["success", "warning", "blocking"],
+      "description": "success: every item covered, nothing blocked. warning: approved, with blocked cases or gaps. blocking: a precondition failed; nothing shown for approval."
+    },
+    "case_counts": {
+      "type": "object",
+      "required": ["api", "ui", "blocked"],
+      "properties": {
+        "api": {"type": "integer", "minimum": 0},
+        "ui": {"type": "integer", "minimum": 0},
+        "blocked": {"type": "integer", "minimum": 0}
+      }
+    },
+    "environment_needed": {
+      "type": "array",
+      "description": "Environment facts the inputs don't give (base URL, browsers, log access, …), each with its owner.",
+      "items": {
+        "type": "object",
+        "required": ["need", "owner"],
+        "properties": {"need": {"type": "string"}, "owner": {"type": "string"}}
+      }
+    },
+    "blocked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cases", "waiting_on", "owner"],
+        "properties": {
+          "cases": {"type": "array", "items": {"type": "string", "pattern": "^T[AU][0-9]{2}$"}},
+          "waiting_on": {"type": "string"},
+          "owner": {"type": "string"}
+        }
+      }
+    },
+    "returned_to": {
+      "type": "array",
+      "description": "Gaps and failed preconditions, each naming the skill that fixes it.",
+      "items": {
+        "type": "object",
+        "required": ["skill", "gap"],
+        "properties": {
+          "skill": {"enum": ["ba-unit-requirements", "architect-unit-design", "architect-unit-tasks"]},
+          "gap": {"type": "string"}
+        }
+      }
+    }
+  }
+}

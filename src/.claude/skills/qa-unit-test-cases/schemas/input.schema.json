@@ -1,0 +1,32 @@
+{
+  "$id": "qa-unit-test-cases/input.schema.json",
+  "title": "qa-unit-test-cases input",
+  "type": "object",
+  "required": ["unit_id"],
+  "properties": {
+    "unit_id": {
+      "type": "string",
+      "description": "The unit to write test cases for: its id (e.g. AXW-C001-U001) or its alias. The unit must be at designed, ready or handed-off, with approved task files."
+    },
+    "local_inputs": {
+      "type": "object",
+      "description": "Optional. Local copies of the unit's files, used only when the SoR tools aren't available.",
+      "properties": {
+        "openapi": {"type": "string", "description": "Path to the unit's contracts/openapi.yaml."},
+        "api_design": {"type": "string"},
+        "ui_design": {"type": "string"},
+        "api_tasks": {"type": "string"},
+        "ui_tasks": {"type": "string"},
+        "requirements": {"type": "string", "description": "Opened only for a reason in knowledge §1."},
+        "specs_dir": {
+          "type": "string",
+          "description": "Optional. A folder holding the unit's design and task files: the PM repo's <PROJECT>/<Cnnn>/<Unnn>/ or an engineering repo's specs/<unit-id>/ (older: specs/). The contract, design and task files are taken from it."
+        }
+      }
+    },
+    "tasks_output": {
+      "$ref": "../../architect-unit-tasks/schemas/output.schema.json",
+      "description": "Optional. The output JSON architect-unit-tasks returned. Checked against the SoR; the SoR wins."
+    }
+  }
+}
