@@ -1,0 +1,24 @@
+{
+  "$id": "qa-test-cases/input.schema.json",
+  "title": "qa-test-cases input",
+  "description": "Invoked as '<EPIC-KEY> <scenario>', e.g. 'ABC-123 Customer logs in' or 'ABC-123 TS01'.",
+  "type": "object",
+  "required": ["epic_key", "scenario"],
+  "additionalProperties": false,
+  "properties": {
+    "epic_key": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]+-[0-9]+$",
+      "description": "The Jira epic the scenario belongs to."
+    },
+    "scenario": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The scenario's TS ID (TS01) or its title, as qa-test-scenarios wrote it. Matched case-insensitively."
+    },
+    "scenarios_file": {
+      "type": "string",
+      "description": "Optional. Path to the scenarios document, used only when the user supplies it instead of the Jira QA story."
+    }
+  }
+}

@@ -26,8 +26,8 @@ want to work on.
 | Folder in `src/.claude/skills/` | What it is | State |
 |---|---|---|
 | `qa-test-scenarios` | Step 1 | Written; not yet tried on a real epic |
-| `qa-test-cases` | Step 2 | `SKILL.md` is empty, to be written |
-| `qa-test-data` | Step 3 | Written; script tested on an example, not yet tried on real test cases |
+| `qa-test-cases` | Step 2 | Written; not yet tried on a real scenario |
+| `qa-test-data` | Step 3 | `SKILL.md` is empty, to be written |
 | `qa-test-execution` | Step 4 | `SKILL.md` is empty, to be written |
 | `qa-unit-test-cases` | **Reference only.** Shows how we want skills written | Complete; does not go to production |
 
@@ -125,7 +125,6 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | Question | Affects |
 |---|---|
 | Which environment do tests run against, and how are credentials supplied? (Never commit them.) | Step 4 |
-| Execution is through Postman, so it covers APIs. Are UI-only test cases in scope? | Steps 2 and 4 |
 
 ## Decided
 
@@ -134,10 +133,9 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | The epic is read from Jira with its child stories. Pasted text or a file is the fallback. | Step 1 |
 | Approved scenarios are saved as a story under the epic, labelled `qa-test-scenarios`. | Steps 1 and 2 |
 | IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
-| Folders inside `src/` follow `api-testing/` in the `qa-folder-structure` branch of `acxworks-artifacts`. | All |
-| Inputs, such as request and response payloads, go in `src/qa-workspace/inputs/`; each step saves to its folder in `qa-workspace/outputs/`. | All |
-| The data script is in Python and writes a Postman collection (v2.1). | Steps 3 and 4 |
-| The shared persona is `src/.claude/persona/qa-engineer.md`. | All |
+| The shared persona is `src/.claude/personas/qa-persona.md`. | All |
+| Scenarios cover API and UI. `qa-test-cases` writes cases only for API paths and lists UI paths as not covered. | Steps 2 to 4 |
+| `qa-test-cases` is invoked as `<EPIC-KEY> <scenario>`, where the scenario is its title or TS ID. | Step 2 |
 
 ## Working on a skill
 
