@@ -26,7 +26,7 @@ want to work on.
 | Folder in `src/.claude/skills/` | What it is | State |
 |---|---|---|
 | `qa-test-scenarios` | Step 1 | Written; not yet tried on a real epic |
-| `qa-test-cases` | Step 2 | `SKILL.md` is empty, to be written |
+| `qa-test-cases` | Step 2 | Written; not yet tried on a real scenario |
 | `qa-test-data` | Step 3 | `SKILL.md` is empty, to be written |
 | `qa-test-execution` | Step 4 | `SKILL.md` is empty, to be written |
 | `qa-unit-test-cases` | **Reference only.** Shows how we want skills written | Complete; does not go to production |
@@ -128,7 +128,6 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | Where are the test data and the request/response payloads kept, and in what format? | Step 3 |
 | What language is the data generation script in, and what format does it output? | Step 3 |
 | Which environment do tests run against, and how are credentials supplied? (Never commit them.) | Step 4 |
-| Execution is through Postman, so it covers APIs. Are UI-only test cases in scope? | Steps 2 and 4 |
 
 ## Decided
 
@@ -138,6 +137,8 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | Approved scenarios are saved as a story under the epic, labelled `qa-test-scenarios`. | Steps 1 and 2 |
 | IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
 | The shared persona is `src/.claude/personas/qa-persona.md`. | All |
+| Scenarios cover API and UI. `qa-test-cases` writes cases only for API paths and lists UI paths as not covered. | Steps 2 to 4 |
+| `qa-test-cases` is invoked as `<EPIC-KEY> <scenario>`, where the scenario is its title or TS ID. | Step 2 |
 
 ## Working on a skill
 
