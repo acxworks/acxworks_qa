@@ -141,7 +141,7 @@ The approved scenarios may already have test cases and data linked to their IDs,
 - If the project requires other fields, ask the user for them. Never make up a value.
 - Read the story back afterwards. Check that every TS and R ID is there and the tables are intact.
 
-**Epic supplied as text → `qa/<EPIC-KEY>/test-scenarios.md` in the repo.** With no key, ask for a short name to use. Save
+**Epic supplied as text → `qa-workspace/outputs/01-scenarios/<EPIC-KEY>-test-scenarios.md` in the repo.** With no key, ask for a short name to use. Save
 to this file too when Jira refuses the write, and say so.
 
 ## 8 · Closing sections

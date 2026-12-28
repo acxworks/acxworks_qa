@@ -1,24 +1,24 @@
 ---
 name: qa-test-scenarios
-description: QA – Test scenarios for one Jira epic. Reads the epic and all its child stories from Jira (or from pasted text or a file), lists every requirement, and turns them into the complete set of test scenarios – what the user or system does, such as "Customer logs in" – each with its actor, risk, outcome and the paths its test cases must cover, traced to the exact requirement. Reports anything missing or contradictory as a gap. Shows the draft for approval, then saves it as a QA story under the epic. Use when asked for the test scenarios of an epic, or to update them after the epic changes. Step 1 of the QA workflow, before qa-test-cases; doesn't write test cases, test data or run tests.
+description: Generates the complete set of test scenarios for a Jira epic and its child stories, each traced to its requirement, and reports missing or contradictory requirements as gaps. After approval, saves the scenarios as a QA story under the epic. Use when asked to write, generate or update test scenarios for an epic. Not for writing test cases, creating test data or running tests.
 metadata:
   persona: QA Engineer
   level: epic
   input: schemas/input.schema.json
   output: schemas/output.schema.json
-  templates: templates/test-scenarios.md
+  templates: templates/scenario-template.md
   knowledge: knowledge/test-scenario-writing.md
 ---
 
 # Skill: Test scenarios (QA)
 
 One epic per run. Produces one test scenarios document: every scenario in the epic, each traced to its requirement.
-`qa-test-cases` then takes one scenario at a time. This skill never repairs the epic: a gap goes back to its owner.
+This skill never repairs the epic: a gap goes back to its owner.
 
 ## Input and Output
 - **Input:** @.claude/skills/qa-test-scenarios/schemas/input.schema.json — an epic key, or the epic as text or a file
 - **Output:** @.claude/skills/qa-test-scenarios/schemas/output.schema.json
-- **Template:** @.claude/skills/qa-test-scenarios/templates/test-scenarios.md
+- **Template:** @.claude/skills/qa-test-scenarios/templates/scenario-template.md
 - **Knowledge:** @.claude/skills/qa-test-scenarios/knowledge/test-scenario-writing.md — inputs, preconditions, finding
   requirements, writing scenarios, running again, saving, and the checks
 - **Where output goes:** a QA story under the epic in Jira, or a file in the repo when the epic was supplied as text
@@ -27,13 +27,12 @@ One epic per run. Produces one test scenarios document: every scenario in the ep
 **Terms used below**
 - **Jira tools:** the tools of the connected Atlassian MCP server. Their names differ between server versions, so pick
   them by what they do: read an issue, search issues, create an issue, edit an issue.
-- **IDs:** R01… requirement items; TS01… scenarios. Later skills build on them: TS01-TC01 a test case, TS01-TC01-D01
-  its data.
+- **IDs:** R01… requirement items; TS01… scenarios.
 
 ## A · Persona and Cognitive
-Use **A · Identity** and **B · Cognitive** in @.claude/personas/qa-persona.md, with these overrides:
+Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md, with these overrides:
 - **Scenarios, not cases.** Where the persona asks for cases with exact data and expected results, stop one level
-  above: name the scenario, its outcome and the paths to cover. The exact checks belong to `qa-test-cases`.
+  above: name the scenario, its outcome and the paths to cover. Exact checks are test cases, not scenarios.
 - **The epic and its child stories are the only sources.** No code, design or general product knowledge fills a hole in
   them. What they don't say is a gap.
 - **Complete first, then ordered by risk.** Risk decides the order of testing, never whether a scenario is listed.
@@ -65,7 +64,7 @@ stable on a second run; §7 is where the result is saved; §8 the closing sectio
 ## D · Execution flow
 
 1. **Load the instructions.**
-   - Read the files in **Input and Output** and @.claude/personas/qa-persona.md if they aren't in your context. If one
+   - Read the files in **Input and Output** and @.claude/persona/qa-engineer.md if they aren't in your context. If one
      can't be read, stop and say which.
 
 2. **Read the epic** (knowledge §1).
@@ -78,7 +77,7 @@ stable on a second run; §7 is where the result is saved; §8 the closing sectio
    - Text or file → read all of it. Ask whether it includes the child stories.
 
 3. **Check the preconditions** (knowledge §2).
-   - Report every failed check. If any is `blocking`, write nothing and go to step 9.
+   - Report every failed check. If any is `blocking`, write nothing and stop.
 
 4. **List the requirement items** (knowledge §3).
    - Go through the epic and each story line by line. Give each testable statement an ID, its source and its exact

@@ -19,7 +19,7 @@ never repair the design or the tasks: a gap goes back to the skill that owns it.
 ## Input and Output
 - **Input:** @.claude/skills/qa-unit-test-cases/schemas/input.schema.json — the unit id; optionally the QA
   local copies of the files, and the output JSON of `architect-unit-tasks`.
-- **Where output goes:** @.claude/personas/qa-persona.md (Where your output goes) — shown in Claude Code; nothing saved
+- **Where output goes:** @.claude/persona/qa-engineer.md (Where your output goes) — shown in Claude Code; nothing saved
 - **Output:** @.claude/skills/qa-unit-test-cases/schemas/output.schema.json
 - **Template:** @.claude/skills/qa-unit-test-cases/templates/test-cases.md
 - **Knowledge:** @.claude/skills/qa-unit-test-cases/knowledge/test-case-writing.md — sections, inputs,
@@ -32,7 +32,7 @@ never repair the design or the tasks: a gap goes back to the skill that owns it.
   test case IDs TA01… (API) and TU01… (UI).
 
 ## A · Persona and Cognitive
-Use **A · Identity** and **B · Cognitive** in @.claude/personas/qa-persona.md, with these overrides:
+Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md, with these overrides:
 - **The contract, the design and the tasks are the sources.** Every case, input and expected result comes from
   `openapi.yaml`, a design file or a task file, quoted exactly; at the API boundary the contract wins, and a
   disagreement is a gap. `requirements.md` is opened only when they leave a question open (knowledge §1), and never
@@ -77,7 +77,7 @@ shape; §6 the closing sections; §7 the checks before showing the draft.
 ## D · Execution flow
 
 1. **Load the instructions.**
-   - Read the files in **Input and Output** and @.claude/personas/qa-persona.md if they aren't in your context.
+   - Read the files in **Input and Output** and @.claude/persona/qa-engineer.md if they aren't in your context.
      If one can't be read, stop and say which.
 
 2. **Identify the unit.**

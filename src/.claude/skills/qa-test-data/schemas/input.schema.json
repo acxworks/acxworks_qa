@@ -1,0 +1,37 @@
+{
+  "$id": "qa-test-data/input.schema.json",
+  "title": "qa-test-data input",
+  "type": "object",
+  "oneOf": [
+    {"required": ["test_cases_file"]},
+    {"required": ["test_cases_text"]}
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "test_cases_file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path to the test cases document."
+    },
+    "test_cases_text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The test cases document as pasted text."
+    },
+    "payload_files": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "Paths to the API's request and response payloads: an OpenAPI file, sample JSON or a Postman export. When neither this nor payload_text is given, qa-workspace/inputs/ is used."
+    },
+    "payload_text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The request and response payloads as pasted text."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name for the collection and its files. Without it, the name comes from the test cases document."
+    }
+  }
+}

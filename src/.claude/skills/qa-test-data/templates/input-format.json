@@ -1,0 +1,99 @@
+{
+  "name": "Example - Create order",
+  "source": "example test cases",
+  "base_url": "",
+  "document_case_ids": ["TS01-TC01", "TS01-TC02", "TS01-TC03", "TS01-TC04", "TS01-TC05", "TS01-TC06", "TS01-TC07"],
+  "variables": [
+    {"key": "access_token", "secret": true, "description": "Token of a test customer"}
+  ],
+  "requests": [
+    {
+      "id": "create-order",
+      "method": "POST",
+      "path": "/orders",
+      "auth": {"type": "bearer", "token_variable": "access_token"},
+      "fields": [
+        {"path": "reference", "type": "string", "nullable": false, "min_length": 5, "max_length": 40, "unique": true},
+        {"path": "email", "type": "string", "format": "email", "nullable": false},
+        {"path": "pin", "type": "string", "nullable": false, "min_length": 8, "max_length": 12, "needs": ["letter", "digit"]},
+        {"path": "items", "type": "array", "nullable": false},
+        {"path": "items[0].qty", "type": "integer", "nullable": false, "minimum": 1, "maximum": 100},
+        {"path": "gift", "type": "boolean"}
+      ],
+      "type_case": "TS01-TC06",
+      "type_expected": {"status": 400, "body": {"code": "INVALID_REQUEST"}, "source": "example payloads"}
+    }
+  ],
+  "cases": [
+    {
+      "id": "TS01-TC01",
+      "scenario": "TS01 Customer places an order",
+      "title": "Valid order is accepted",
+      "request": "create-order",
+      "data": [{}],
+      "expected": {
+        "status": 201,
+        "body": {"reference": {"$sent": "reference"}},
+        "body_types": {"id": "string"},
+        "source": "example payloads"
+      }
+    },
+    {
+      "id": "TS01-TC02",
+      "scenario": "TS01 Customer places an order",
+      "title": "Quantity limits",
+      "request": "create-order",
+      "data": [
+        {"title": "smallest", "changes": [{"field": "items[0].qty", "rule": "at_min"}]},
+        {"title": "largest", "changes": [{"field": "items[0].qty", "rule": "at_max"}]}
+      ],
+      "expected": {"status": 201, "source": "example test cases"}
+    },
+    {
+      "id": "TS01-TC03",
+      "scenario": "TS01 Customer places an order",
+      "title": "Quantity outside the limits is refused",
+      "request": "create-order",
+      "data": [
+        {"title": "too small", "changes": [{"field": "items[0].qty", "rule": "below_min"}]},
+        {"title": "too large", "changes": [{"field": "items[0].qty", "rule": "above_max"}]}
+      ],
+      "expected": {"status": 400, "body": {"code": "INVALID_REQUEST"}, "source": "example test cases"}
+    },
+    {
+      "id": "TS01-TC04",
+      "scenario": "TS01 Customer places an order",
+      "title": "PIN rules",
+      "request": "create-order",
+      "data": [
+        {"title": "too short", "changes": [{"field": "pin", "rule": "below_min"}]},
+        {"title": "no digit", "changes": [{"field": "pin", "rule": "without", "kinds": ["digit"]}]},
+        {"title": "no letter", "changes": [{"field": "pin", "rule": "without", "kinds": ["letter"]}]},
+        {"title": "missing", "changes": [{"field": "pin", "rule": "missing"}]}
+      ],
+      "expected": {"status": 400, "body": {"code": "INVALID_REQUEST"}, "source": "example test cases"}
+    },
+    {
+      "id": "TS01-TC05",
+      "scenario": "TS01 Customer places an order",
+      "title": "No token is refused",
+      "request": "create-order",
+      "auth": {"type": "none"},
+      "data": [{}],
+      "expected": {"status": 401, "source": "example test cases"}
+    },
+    {
+      "id": "TS01-TC06",
+      "scenario": "TS01 Customer places an order",
+      "title": "Extra field is refused",
+      "request": "create-order",
+      "data": [{"changes": [{"field": "colour", "rule": "extra_field"}]}],
+      "expected": {"status": 400, "body": {"code": "INVALID_REQUEST"}, "source": "example test cases"}
+    },
+    {
+      "id": "TS01-TC07",
+      "title": "The order button is disabled while saving",
+      "not_run_reason": "Screen behaviour; it can't be sent as an API request"
+    }
+  ]
+}

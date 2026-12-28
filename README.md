@@ -27,7 +27,7 @@ want to work on.
 |---|---|---|
 | `qa-test-scenarios` | Step 1 | Written; not yet tried on a real epic |
 | `qa-test-cases` | Step 2 | `SKILL.md` is empty, to be written |
-| `qa-test-data` | Step 3 | `SKILL.md` is empty, to be written |
+| `qa-test-data` | Step 3 | Written; script tested on an example, not yet tried on real test cases |
 | `qa-test-execution` | Step 4 | `SKILL.md` is empty, to be written |
 | `qa-unit-test-cases` | **Reference only.** Shows how we want skills written | Complete; does not go to production |
 
@@ -58,13 +58,13 @@ second is the example to learn from.
 
 ### 3. `qa-test-data`
 
-- **Input:** the test cases of one scenario.
+- **Input:** the test cases document, as a file or pasted text.
 - **Knowledge provided to it:** the test data, and the API request and response payloads.
-- **Output:** a test data generation script, and the test data it produces.
+- **Output:** a Postman collection (JSON) with all the test data, ready to import and run.
 - **Must hold:**
-  - **The data comes from a script.** Claude writes the script and the script generates the data; Claude does not write
-    the values by hand. This is what makes the data deterministic: the same script and inputs give the same data. If
-    the script uses random values, fix the seed.
+  - **The data comes from a script.** The script is part of the skill. Claude describes what each test case needs in a
+    data spec, and the script generates the values; Claude does not write them by hand. This is what makes the data
+    deterministic: the same data spec gives the same collection.
   - **Every field gets data type checks.** Send the wrong type for each field in the payload, such as a string where an
     integer is expected.
   - **Every test case has data,** and each data row names the test case it belongs to.
@@ -116,7 +116,7 @@ The reference belongs to a different workflow. These parts do not apply here unl
 - Its "nothing is saved" rule.
 - Its links to other skills, such as `architect-unit-tasks`.
 
-The shared persona it points to is in this repo, at `src/.claude/personas/qa-persona.md`.
+The shared persona it points to is in this repo, at `src/.claude/persona/qa-engineer.md`.
 
 ## Still to decide
 
@@ -124,9 +124,6 @@ Ask the team before building on any of these. Claude should ask too, rather than
 
 | Question | Affects |
 |---|---|
-| Where are the test cases, test data and results saved? | Steps 2 to 4 |
-| Where are the test data and the request/response payloads kept, and in what format? | Step 3 |
-| What language is the data generation script in, and what format does it output? | Step 3 |
 | Which environment do tests run against, and how are credentials supplied? (Never commit them.) | Step 4 |
 | Execution is through Postman, so it covers APIs. Are UI-only test cases in scope? | Steps 2 and 4 |
 
@@ -137,7 +134,10 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | The epic is read from Jira with its child stories. Pasted text or a file is the fallback. | Step 1 |
 | Approved scenarios are saved as a story under the epic, labelled `qa-test-scenarios`. | Steps 1 and 2 |
 | IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
-| The shared persona is `src/.claude/personas/qa-persona.md`. | All |
+| Folders inside `src/` follow `api-testing/` in the `qa-folder-structure` branch of `acxworks-artifacts`. | All |
+| Inputs, such as request and response payloads, go in `src/qa-workspace/inputs/`; each step saves to its folder in `qa-workspace/outputs/`. | All |
+| The data script is in Python and writes a Postman collection (v2.1). | Steps 3 and 4 |
+| The shared persona is `src/.claude/persona/qa-engineer.md`. | All |
 
 ## Working on a skill
 

@@ -1,0 +1,57 @@
+{
+  "$id": "qa-test-data/output.schema.json",
+  "title": "qa-test-data output",
+  "description": "What a calling skill or agent gets back. The test data itself is in collection_file.",
+  "type": "object",
+  "required": ["result"],
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "enum": ["success", "warning", "blocking"],
+      "description": "success: every test case has data and an expected result. warning: the collection was written, but some cases aren't in it or have no stated expected result. blocking: nothing was written."
+    },
+    "reason": {"type": "string", "description": "Why the result is blocking."},
+    "collection_file": {
+      "type": "string",
+      "pattern": "\\.postman_collection\\.json$",
+      "description": "Path to the Postman collection (v2.1) to import."
+    },
+    "data_spec_file": {
+      "type": "string",
+      "pattern": "\\.data-spec\\.json$",
+      "description": "Path to the data spec the collection was generated from."
+    },
+    "counts": {
+      "type": "object",
+      "required": ["test_cases", "requests", "type_checks"],
+      "additionalProperties": false,
+      "properties": {
+        "test_cases": {"type": "integer", "minimum": 0, "description": "Test cases in the document."},
+        "requests": {"type": "integer", "minimum": 0, "description": "Requests in the collection, data type checks included."},
+        "type_checks": {"type": "integer", "minimum": 0, "description": "Requests that are data type checks."}
+      }
+    },
+    "not_in_collection": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["test_case", "reason"],
+        "additionalProperties": false,
+        "properties": {"test_case": {"type": "string"}, "reason": {"type": "string"}}
+      }
+    },
+    "expected_not_stated": {
+      "type": "array",
+      "description": "IDs of data rows whose check is skipped.",
+      "items": {"type": "string"}
+    },
+    "variables_to_fill": {
+      "type": "array",
+      "description": "Variables that need a value in Postman before running.",
+      "items": {"type": "string"}
+    }
+  },
+  "if": {"properties": {"result": {"const": "blocking"}}},
+  "then": {"required": ["reason"]},
+  "else": {"required": ["collection_file", "data_spec_file", "counts"]}
+}
