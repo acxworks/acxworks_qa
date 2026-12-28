@@ -1,0 +1,28 @@
+{
+  "$id": "qa-test-scenarios/input.schema.json",
+  "title": "qa-test-scenarios input",
+  "type": "object",
+  "anyOf": [
+    {"required": ["epic_key"]},
+    {"required": ["epic_text"]},
+    {"required": ["epic_file"]}
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "epic_key": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*-[0-9]+$",
+      "description": "The Jira key of the epic, e.g. ABC-123. The epic and its child stories are read from Jira. For a Jira link, take the key from it."
+    },
+    "epic_text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The epic and its child stories as pasted text. Used only when Jira can't be read or the user chooses it."
+    },
+    "epic_file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path to an exported file holding the epic and its child stories. Used only when Jira can't be read or the user chooses it."
+    }
+  }
+}

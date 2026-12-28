@@ -6,16 +6,16 @@ Claude skills that take a Jira epic through to executed API tests, in four steps
 Jira epic
    │
    ▼
-qa_test_scenarios   →  every test scenario in the epic
+qa-test-scenarios   →  every test scenario in the epic
    │  one scenario at a time
    ▼
-qa_test_cases       →  the test cases for that scenario
+qa-test-cases       →  the test cases for that scenario
    │  one scenario's test cases
    ▼
-qa_test_data        →  a script that generates the test data, and the data it produces
+qa-test-data        →  a script that generates the test data, and the data it produces
    │                   (knowledge: test data + API request/response payloads)
    ▼
-qa_test_execution   →  runs the cases through the Postman MCP in VS Code, and reports results
+qa-test-execution   →  runs the cases through the Postman MCP in VS Code, and reports results
 ```
 
 **Using this file with Claude:** give Claude this README and the reference skill (below), then name the one skill you
@@ -25,26 +25,26 @@ want to work on.
 
 | Folder in `src/.claude/skills/` | What it is | State |
 |---|---|---|
-| `qa_test_scenarios` | Step 1 | `SKILL.md` is empty, to be written |
-| `qa_test_cases` | Step 2 | `SKILL.md` is empty, to be written |
-| `qa_test_data` | Step 3 | `SKILL.md` is empty, to be written |
-| `qa_test_execution` | Step 4 | `SKILL.md` is empty, to be written |
+| `qa-test-scenarios` | Step 1 | Written; not yet tried on a real epic |
+| `qa-test-cases` | Step 2 | `SKILL.md` is empty, to be written |
+| `qa-test-data` | Step 3 | `SKILL.md` is empty, to be written |
+| `qa-test-execution` | Step 4 | `SKILL.md` is empty, to be written |
 | `qa-unit-test-cases` | **Reference only.** Shows how we want skills written | Complete; does not go to production |
 
-`qa_test_cases` and `qa-unit-test-cases` have similar names but are different skills. The first is ours to build; the
+`qa-test-cases` and `qa-unit-test-cases` have similar names but are different skills. The first is ours to build; the
 second is the example to learn from.
 
 ## The four skills
 
-### 1. `qa_test_scenarios`
+### 1. `qa-test-scenarios`
 
-- **Input:** a Jira epic.
-- **Output:** all the test scenarios for the epic.
+- **Input:** a Jira epic and its child stories, read from Jira. Pasted text or a file works when Jira isn't connected.
+- **Output:** all the test scenarios for the epic, saved after approval as a QA story under the epic.
 - **What a scenario is:** a thing the user or system does, not a specific check. Example: *logging in*.
 - **Must hold:** not a single scenario is missed. Every requirement in the epic should trace to at least one scenario,
   so that a gap is visible.
 
-### 2. `qa_test_cases`
+### 2. `qa-test-cases`
 
 - **Input:** one scenario from step 1.
 - **Output:** the test cases for that scenario.
@@ -56,7 +56,7 @@ second is the example to learn from.
   - the password has no special character
 - **Must hold:** covers valid, invalid and boundary inputs, not only the happy path.
 
-### 3. `qa_test_data`
+### 3. `qa-test-data`
 
 - **Input:** the test cases of one scenario.
 - **Knowledge provided to it:** the test data, and the API request and response payloads.
@@ -69,7 +69,7 @@ second is the example to learn from.
     integer is expected.
   - **Every test case has data,** and each data row names the test case it belongs to.
 
-### 4. `qa_test_execution`
+### 4. `qa-test-execution`
 
 - **Input:** the test cases from step 2 and the test data from step 3.
 - **Tool:** the Postman MCP, connected in VS Code.
@@ -116,7 +116,7 @@ The reference belongs to a different workflow. These parts do not apply here unl
 - Its "nothing is saved" rule.
 - Its links to other skills, such as `architect-unit-tasks`.
 
-It also points to `.claude/personas/qa-persona.md`, which is **not in this repo**.
+The shared persona it points to is in this repo, at `src/.claude/personas/qa-persona.md`.
 
 ## Still to decide
 
@@ -124,14 +124,20 @@ Ask the team before building on any of these. Claude should ask too, rather than
 
 | Question | Affects |
 |---|---|
-| How is the epic read: a Jira connection, or pasted or exported text? Are its child stories included? | Step 1 |
-| How does each skill's output reach the next: saved files (where, what format) or the conversation? | All |
-| What ID format links scenario → test case → test data → result? | All |
-| Where does the shared QA persona file live, and who writes it? | All |
+| Where are the test cases, test data and results saved? | Steps 2 to 4 |
 | Where are the test data and the request/response payloads kept, and in what format? | Step 3 |
 | What language is the data generation script in, and what format does it output? | Step 3 |
 | Which environment do tests run against, and how are credentials supplied? (Never commit them.) | Step 4 |
 | Execution is through Postman, so it covers APIs. Are UI-only test cases in scope? | Steps 2 and 4 |
+
+## Decided
+
+| Decision | Affects |
+|---|---|
+| The epic is read from Jira with its child stories. Pasted text or a file is the fallback. | Step 1 |
+| Approved scenarios are saved as a story under the epic, labelled `qa-test-scenarios`. | Steps 1 and 2 |
+| IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
+| The shared persona is `src/.claude/personas/qa-persona.md`. | All |
 
 ## Working on a skill
 
@@ -144,5 +150,5 @@ Ask the team before building on any of these. Claude should ask too, rather than
 A prompt to start with:
 
 > Read `README.md` and the reference skill in `src/.claude/skills/qa-unit-test-cases/`. I want to write
-> `qa_test_scenarios`. Follow the reference's structure, not its content. Ask me about anything listed under "Still to
+> `qa-test-scenarios`. Follow the reference's structure, not its content. Ask me about anything listed under "Still to
 > decide" that affects this skill before you write it.

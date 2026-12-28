@@ -2,7 +2,6 @@
 id: qa-engineer
 type: persona
 version: 1.0.0
-extends: acxworks-core    # optional shared base persona
 ---
 
 # Persona: QA Engineer
