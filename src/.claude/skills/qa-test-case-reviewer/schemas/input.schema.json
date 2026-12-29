@@ -3,7 +3,11 @@
   "title": "qa-test-case-reviewer input",
   "description": "What the review needs. A person gives this in plain words; anything missing is looked for in qa-workspace or asked for.",
   "type": "object",
-  "required": ["scenarios", "test_cases"],
+  "required": ["scenarios"],
+  "anyOf": [
+    {"required": ["test_cases"]},
+    {"required": ["requirements"]}
+  ],
   "additionalProperties": false,
   "properties": {
     "scenarios": {
@@ -12,11 +16,11 @@
     },
     "test_cases": {
       "$ref": "#/$defs/sources",
-      "description": "Every document that holds test cases for those scenarios, in any layout."
+      "description": "Every document that holds test cases for those scenarios, in any layout. Given: a test cases review. Left out: a scenarios review."
     },
     "requirements": {
       "$ref": "#/$defs/sources",
-      "description": "Optional. The epic, stories or other requirements. Without them, whether a scenario is missing can't be checked."
+      "description": "The epic, stories or other requirements. Needed for a scenarios review. Optional for a test cases review; without them, whether a scenario is missing can't be checked."
     },
     "payloads": {
       "$ref": "#/$defs/sources",

@@ -10,6 +10,35 @@
       "enum": ["complete", "complete_with_gaps", "not_complete", "blocked"],
       "description": "The verdict, or blocked when the review could not be made."
     },
+    "review_of": {"enum": ["scenarios", "test_cases"]},
+    "approvals": {
+      "type": "array",
+      "description": "One decision for each reviewed document. approved is never true when the result is not_complete.",
+      "items": {
+        "type": "object",
+        "required": ["document", "approved"],
+        "additionalProperties": false,
+        "properties": {
+          "document": {"type": "string", "description": "The path, link or name of the reviewed document."},
+          "approved": {"type": "boolean"},
+          "approved_by": {"type": "string", "pattern": "^@[A-Za-z0-9-]+$", "description": "The approver's GitHub handle. Never Claude."},
+          "accepted_gaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["gaps", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "gaps": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Finding or check IDs."},
+                "reason": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        },
+        "if": {"properties": {"approved": {"const": true}}},
+        "then": {"required": ["approved_by"]}
+      }
+    },
     "reason": {"type": "string", "minLength": 1, "description": "Why the review was blocked."},
     "saved_to": {"type": "string", "description": "Path of the review file."},
     "requirements_checked": {
@@ -18,7 +47,7 @@
     },
     "counts": {
       "type": "object",
-      "required": ["scenarios", "test_cases", "covered", "partly", "missing", "open", "excluded"],
+      "required": ["scenarios", "covered", "partly", "missing", "open", "excluded"],
       "additionalProperties": false,
       "properties": {
         "scenarios": {"type": "integer", "minimum": 0},
@@ -55,9 +84,17 @@
   },
   "allOf": [
     {
+      "if": {"required": ["result"], "properties": {"result": {"const": "not_complete"}}},
+      "then": {
+        "properties": {
+          "approvals": {"items": {"properties": {"approved": {"const": false}}}}
+        }
+      }
+    },
+    {
       "if": {"properties": {"result": {"const": "blocked"}}},
       "then": {"required": ["reason"]},
-      "else": {"required": ["saved_to", "requirements_checked", "counts", "findings"]}
+      "else": {"required": ["review_of", "approvals", "saved_to", "requirements_checked", "counts", "findings"]}
     },
     {
       "if": {"properties": {"result": {"const": "complete"}}},

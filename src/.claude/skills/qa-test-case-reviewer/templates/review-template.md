@@ -1,10 +1,11 @@
-# Test Case Review: <epic key and name, or document name>
+# <Scenarios Review · Test Cases Review>: <epic key and name, or document name>
 
 | | |
 |---|---|
 | **Verdict** | **<Complete · Complete with gaps · Not complete>**: <the reason in one sentence> |
+| **Approval** | <Not approved · Approved by @<GitHub handle> on <date>> |
 | **Scenarios** | <file, link or "pasted text"> · <status> |
-| **Test cases** | <every file or link> · <status> |
+| **Test cases** | <every file or link> · <status · or "Not part of this review"> |
 | **Requirements** | <source · or "Not supplied: whether a scenario is missing was not checked"> |
 | **Not reviewed** | <scenarios out of scope, or "None"> |
 | **Reviewed on** | <date> |
@@ -28,11 +29,11 @@
 
 ## Still untested
 
-<!-- Open and Excluded checks, and gaps the user has accepted. -->
+<!-- Open and Excluded checks, and Medium findings the approver has accepted. The reason is filled in at approval. -->
 
-| Check | Why | Who can resolve it |
-|---|---|---|
-| <C07 · what> | <Open: question · Excluded: stated reason · Accepted by <who>: reason> | <who> |
+| Check or finding | Why | Who can resolve it | Approver's reason |
+|---|---|---|---|
+| <C07 · what> | <Open: question · Excluded: stated reason> | <who> | <— · or the reason, with the other epic's key> |
 
 ## Requirements to scenarios
 
@@ -48,11 +49,11 @@
 
 ### <TS01> · <title>
 
-| ID | Expected check | Area | Source | Status | Test cases |
-|---|---|---|---|---|---|
-| C01 | <the condition and what must be true> | <Accepted · Refused · …> | <path · requirement · "implied by …"> | <status> | <case IDs, or the finding> |
+| ID | Expected check | Source | Status | Proved by |
+|---|---|---|---|---|
+| C01 | <the condition and what must be true> | <the path or requirement in words · "implied by …"> | <status> | <case IDs or scenario rows, or the finding> |
 
-No checks for: <area: reason>
+Nothing to check for: <what, in plain words: reason>
 
 ## Resolved since the last review
 
@@ -66,3 +67,4 @@ No checks for: <area: reason>
 | Date | Change |
 |---|---|
 | <date> | First review |
+| <date> | <Approved by @<handle> · Not approved: reason> |
