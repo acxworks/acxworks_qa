@@ -29,6 +29,7 @@ want to work on.
 | `qa-test-cases` | Step 2 | Written; not yet tried on a real scenario |
 | `qa-test-data` | Step 3 | `SKILL.md` is empty, to be written |
 | `qa-test-execution` | Step 4 | `SKILL.md` is empty, to be written |
+| `qa-test-case-reviewer` | Stands alone, not a step: reviews any test cases against their scenarios and reports the gaps | Written; not yet tried on real test cases |
 | `qa-unit-test-cases` | **Reference only.** Shows how we want skills written | Complete; does not go to production |
 
 `qa-test-cases` and `qa-unit-test-cases` have similar names but are different skills. The first is ours to build; the
