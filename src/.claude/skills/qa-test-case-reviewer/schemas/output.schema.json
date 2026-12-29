@@ -1,0 +1,72 @@
+{
+  "$id": "qa-test-case-reviewer/output.schema.json",
+  "title": "qa-test-case-reviewer output",
+  "description": "What a calling agent gets back. The full review is in the file at saved_to. Never printed as JSON unless the user asks.",
+  "type": "object",
+  "required": ["result"],
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "enum": ["complete", "complete_with_gaps", "not_complete", "blocked"],
+      "description": "The verdict, or blocked when the review could not be made."
+    },
+    "reason": {"type": "string", "minLength": 1, "description": "Why the review was blocked."},
+    "saved_to": {"type": "string", "description": "Path of the review file."},
+    "requirements_checked": {
+      "type": "boolean",
+      "description": "False when the requirements weren't supplied, so a missing scenario could go unnoticed."
+    },
+    "counts": {
+      "type": "object",
+      "required": ["scenarios", "test_cases", "covered", "partly", "missing", "open", "excluded"],
+      "additionalProperties": false,
+      "properties": {
+        "scenarios": {"type": "integer", "minimum": 0},
+        "test_cases": {"type": "integer", "minimum": 0},
+        "covered": {"type": "integer", "minimum": 0},
+        "partly": {"type": "integer", "minimum": 0},
+        "missing": {"type": "integer", "minimum": 0},
+        "open": {"type": "integer", "minimum": 0},
+        "excluded": {"type": "integer", "minimum": 0}
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "type", "where", "problem", "fix"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^F[0-9]{2,}$"},
+          "severity": {"enum": ["High", "Medium", "Low"]},
+          "type": {
+            "enum": [
+              "Missing scenario", "Missing path", "Missing test", "Partly tested", "Conflict", "Unrecorded question", "Misplaced", "Unsupported",
+              "Mismatch", "Vague result", "Not runnable", "Combined conditions", "Duplicate", "Broken reference",
+              "Wrong priority"
+            ]
+          },
+          "where": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "problem": {"type": "string"},
+          "fix": {"type": "string"}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"result": {"const": "blocked"}}},
+      "then": {"required": ["reason"]},
+      "else": {"required": ["saved_to", "requirements_checked", "counts", "findings"]}
+    },
+    {
+      "if": {"properties": {"result": {"const": "complete"}}},
+      "then": {
+        "properties": {
+          "requirements_checked": {"const": true},
+          "findings": {"items": {"properties": {"severity": {"const": "Low"}}}}
+        }
+      }
+    }
+  ]
+}
