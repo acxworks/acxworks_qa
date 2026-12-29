@@ -1,14 +1,14 @@
 {
   "$id": "qa-test-cases/output.schema.json",
   "title": "qa-test-cases output",
-  "description": "What a calling skill or agent, such as qa-test-data, gets back. Never printed as JSON unless the user asks.",
+  "description": "What a calling skill or agent gets back. Never printed as JSON unless the user asks.",
   "type": "object",
   "required": ["result", "epic_key", "scenario_id"],
   "additionalProperties": false,
   "properties": {
     "result": {
       "enum": ["success", "warning", "blocking"],
-      "description": "success: approved, no open questions. warning: approved, with open questions. blocking: a precondition failed or the cases were not approved."
+      "description": "success: agreed by the user, no open questions. warning: agreed, with open questions. blocking: a precondition failed or the user did not agree to the cases. The document's Status is still Draft."
     },
     "reason": {"type": "string", "description": "Why the result is blocking."},
     "epic_key": {"type": "string"},
@@ -25,7 +25,7 @@
           "group": {"enum": ["Accepted", "Refused", "Boundary", "Permission", "State", "Failure", "Quality"]},
           "priority": {"enum": ["High", "Medium", "Low"]},
           "given": {"type": "string"},
-          "input": {"type": "string", "description": "The data class; qa-test-data turns it into values."},
+          "input": {"type": "string", "description": "The data class, not a value."},
           "expected": {"type": "string"},
           "covers": {"type": "array", "minItems": 1, "items": {"type": "string"}},
           "open_questions": {"type": "array", "items": {"type": "string", "pattern": "^Q-[0-9]{2,}$"}}

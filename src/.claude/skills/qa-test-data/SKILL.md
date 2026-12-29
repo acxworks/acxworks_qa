@@ -46,6 +46,8 @@ spec; §3 which rule to use for which test case; §4 the data type checks; §5 e
 §7 the checks before reporting.
 
 ## C · Guardrails
+- **Approved test cases only.** Run only when the test cases document says Status `Approved`. That status comes
+  from a review; never set it here, and never take the user's word in place of it.
 - **The script makes the data.** Never write or edit the collection by hand. To change it, change the data spec and run
   the script again.
 - **No invented facts.** A path, field, type, limit, expected status or message comes from the inputs. If it isn't
@@ -67,7 +69,9 @@ spec; §3 which rule to use for which test case; §4 the data type checks; §5 e
      can't be read, stop and say which.
 
 2. **Read the inputs** (knowledge §1).
-   - Read the whole test cases document. List every test case ID; this list goes in the data spec.
+   - Read the whole test cases document. If its Status isn't `Approved`, or it has none, stop: say which status it has
+     and that it needs to be reviewed first. Write nothing.
+   - List every test case ID; this list goes in the data spec.
    - Read the request and response payloads: given by the user, or in `qa-workspace/inputs/`.
    - If a method, path, field name or data type is missing, ask for it. Ask at most 5 questions at a time. Don't go on
      without them.

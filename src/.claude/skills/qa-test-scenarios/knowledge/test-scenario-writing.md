@@ -1,16 +1,17 @@
 # Knowledge: Writing QA test scenarios for one epic
 
-How to turn a Jira epic and its child stories into the full list of test scenarios. `qa-test-cases` then takes one
-scenario at a time and writes the specific checks for it.
+How to turn a Jira epic and its child stories into the full list of test scenarios. Each
+scenario must be clear enough for test cases to be written from it alone.
 
-**Two readers.** A QA lead reads the Summary, Gaps and Traceability and knows what is covered. `qa-test-cases` reads
-one scenario and knows what to write cases for, and where each rule came from.
+**Two readers.** A QA lead reads the Summary, Gaps and Traceability and knows what is covered. A test
+case writer reads one scenario and knows what to write cases for, and where each rule came from.
 
 **Terms**
 - **Requirement item (R01…):** one testable statement taken from the epic or a child story.
 - **Scenario (TS01…):** one thing the user or the system does.
-- **Path:** a way through a scenario that the test cases must cover, such as "refused: password rules not met".
-- **QA story:** the Jira story, labelled `qa-test-scenarios`, that holds the approved scenarios.
+- **Path:** one row in a scenario's table: something to test and its expected result, such as "The password breaks the
+  rules" → "Login is refused".
+- **QA story:** the Jira story, labelled `qa-test-scenarios`, that holds the saved scenarios.
 
 ## 1 · Inputs
 
@@ -63,7 +64,7 @@ exact words. This list is what coverage is checked against, so finish it before 
 
 **A scenario is something done, not a check of one value.** Test: can you say it as "<who> <does what>"?
 
-| Scenario | Not a scenario: a test case for step 2 |
+| Scenario | Not a scenario: a test case |
 |---|---|
 | Customer logs in | The password is too short |
 | Customer resets a forgotten password | The password has no number |
@@ -88,7 +89,7 @@ own trigger and end state, so it is separate from logging in.
 
 **When the epic doesn't answer a question:**
 - The epic states the behaviour → write the scenario or path.
-- The epic implies it but doesn't state the outcome → write the path marked `Outcome not stated`, and add a Gap.
+- The epic implies it but doesn't state the outcome → write the path with the expected result `Not stated in the epic`, and add a Gap.
 - Nothing in the epic relates to it → write nothing. Never add a feature that nobody asked for.
 
 ## 5 · How to write a scenario
@@ -98,31 +99,39 @@ own trigger and end state, so it is separate from logging in.
 | ID | TS01…, in the order a user would meet them. Never renumbered (§6). |
 | Title | "<Who> <does what>", in a few words. |
 | Actor | The role or system, named as the epic names it. |
-| Surface | `API`, `UI`, `API + UI`, or `Not stated`. Only what the epic says. |
+| Surface | `API`, `UI`, `API + UI`, or `Not stated`: where the behaviour can be tested. An API is tested by sending requests, a UI on screen. Taken from the epic or the user's answer. If neither is there, ask before writing; use `Not stated` only when the user can't say, and add a Gap. |
 | Risk | `High` when a failure affects money, data, security, compliance or the user's main task; `Medium` when it blocks a secondary task; `Low` otherwise. Give the reason in a few words. This orders testing; it is not a business priority. |
 | Starting state | What must be true before it starts. |
 | Outcome | What is true when it succeeds, as the epic states it. |
-| Covers | Every requirement item it proves (R01, R04). At least one. |
-| Paths to cover | One row per path: its type, what happens, and its requirement item. |
+| Requirements | Every requirement item it proves, at least one, each with its words, issue key and ID: "view my available leave balance" (STORY-001, R01). |
+| Table | One row per path: **What to test**, a short plain sentence, and **Expected result**, as the epic states it. |
 
-**Path types:** `Accepted` · `Refused` · `Boundary` · `Permission` · `State` · `Failure` · `Quality`. Use only those the
-scenario has. Every scenario has at least one `Accepted` path, unless it exists only to prove a refusal.
+**Order the rows like this,** using only those the scenario has: it works · it is refused · at a limit · someone who isn't
+allowed · it depends on what happened before · something breaks · a stated quality figure. Don't write these labels in the
+document. Every scenario has at least one row where it works, unless it exists only to prove a refusal.
 
-- A path says **what** must be covered ("Refused: password rules not met"). It never lists the test values;
-  `qa-test-cases` does that.
+- Write for a reader who has never seen the epic: no testing jargon, one idea per row.
+- **Professional wording, no personal pronouns** ("they", "their", "he", "she", "you", "we") anywhere in the document.
+  Name the role, or state what the system does. Exact quotes from the source stay as they are.
+  - Not "They see their available leave" → "The available leave balance is returned".
+  - Not "The manager approves their own request" → "The manager approves own request".
+- Nothing stated about the result → `Not stated in the epic`. Part of it stated → write that part, then what is missing:
+  "Refused; the message is not stated in the epic".
+
+- A path says **what** must be covered ("The password breaks the rules"). It never lists the test values.
 - Quote rules, limits and messages exactly. Never fill in a number, message or status code the epic doesn't give.
 
 ## 6 · Running again on the same epic
 
-The approved scenarios may already have test cases and data linked to their IDs, so IDs must stay the same.
+The saved scenarios may already have test cases and data linked to their IDs, so IDs must stay the same.
 
 - Match requirement items and scenarios to the earlier ones by meaning, and keep their IDs.
 - New ones take the next free number. Never reuse a number.
 - A scenario that no longer applies is struck through with the reason, not deleted.
 - If someone edited the QA story by hand, keep their change or ask about it. Never overwrite it silently.
-- Show what was added, changed and removed before asking for approval, and add a Change log row.
+- Show what was added, changed and removed before asking to save, and add a Change log row.
 
-## 7 · Where the approved scenarios are saved
+## 7 · Where the scenarios are saved
 
 **Epic read from Jira → one QA story under the epic.**
 
@@ -132,7 +141,7 @@ The approved scenarios may already have test cases and data linked to their IDs,
 | Parent | The epic |
 | Title | `QA: Test scenarios for <EPIC-KEY>` |
 | Label | `qa-test-scenarios` |
-| Description | The approved document, filled in from the template |
+| Description | The document the user agreed to, filled in from the template, with Status `Draft` |
 
 - Look for the label under the epic first. One found → update it. None → create it. Several that aren't parts of one
   set → ask which to use.
@@ -158,9 +167,11 @@ to this file too when Jira refuses the write, and say so.
 1. Every child story found is in Built from, as read or as left out with a reason.
 2. Every testable statement in the epic and its stories is a requirement item. Re-read the source to check, not the list.
 3. Every requirement item has a scenario, a Gap or an Out of scope row. Traceability has no empty row.
-4. Every scenario covers at least one requirement item, and every path names one.
+4. Every scenario covers at least one requirement item, and every row of its table belongs to one of them.
 5. The §4 questions were asked of every requirement item.
 6. Every role, state and outside system the epic names appears in at least one scenario.
 7. No scenario is only a check of one value, and no two scenarios have the same goal, trigger and end state.
-8. No number, message, code, role or behaviour is made up. Every `Outcome not stated` has a Gap.
+8. No number, message, code, role or behaviour is made up. Every `Not stated in the epic` has a Gap.
 9. On a second run, no ID changed or was reused.
+10. No personal pronoun appears outside an exact quote.
+11. No requirement is shown as an ID alone, and Status and Approved by are untouched.

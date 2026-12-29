@@ -18,7 +18,7 @@
 | Need | Value | Owner |
 |---|---|---|
 | API base URL | <url or "Needed"> | <owner> |
-| Test data | <each account or record the cases need, in words: "a logged-in customer", "an expired code"> | qa-test-data |
+| Test data | <each account or record the cases need, in words: "a logged-in customer", "an expired code"> | <owner> |
 | <other needs: a way to make a dependency fail, …> | <how, or "Needed"> | <owner> |
 
 ## Test cases
@@ -54,7 +54,7 @@ Failure · Quality -->
 
 | Path or group | Cases |
 |---|---|
-| <path type: what> · <R01> | <TS01-TC01, TS01-TC02> |
+| <group: what> · <R01> | <TS01-TC01, TS01-TC02> |
 | <group with no path> | Not applicable — <reason> |
 
 ## Change log

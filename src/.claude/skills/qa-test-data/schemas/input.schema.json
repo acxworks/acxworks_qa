@@ -11,12 +11,12 @@
     "test_cases_file": {
       "type": "string",
       "minLength": 1,
-      "description": "Path to the test cases document."
+      "description": "Path to the test cases document. Its Status must be Approved."
     },
     "test_cases_text": {
       "type": "string",
       "minLength": 1,
-      "description": "The test cases document as pasted text."
+      "description": "The test cases document as pasted text, including its Status, which must be Approved."
     },
     "payload_files": {
       "type": "array",

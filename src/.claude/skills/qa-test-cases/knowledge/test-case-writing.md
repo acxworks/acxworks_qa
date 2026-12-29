@@ -1,14 +1,14 @@
 # Knowledge: Writing API test cases for one scenario
 
-A scenario (from `qa-test-scenarios`) says what is done and which paths must be covered. A test case is one request to
-the deployed API with one exact expected response. A tester, or `qa-test-execution`, must be able to run any case from
+A scenario says what is done and which paths must be covered. A test case is one request to
+the deployed API with one exact expected response. A tester must be able to run any case from
 its row, its group's Given and Environment alone.
 
 ## 1 · Sources
 
 | Source | Used for |
 |---|---|
-| The scenario: Surface, Starting state, Outcome, Paths | What to test |
+| The scenario: Surface, Starting state, Outcome, and its paths: the rows of its What to test · Expected result table | What to test |
 | Traceability rows of the R items it covers (exact words) | Every expected result: status, code, message, limit, rule |
 | Gaps in the scenarios document that affect it | Open questions carried over, as `Q-nn` |
 | The child story an R item cites | Only when the R item's words aren't enough, e.g. a message is cut short |
@@ -32,7 +32,7 @@ API (a case), the display is UI (Not covered here). Can't tell → ask.
 
 ## 3 · Groups and what to test
 
-The groups are the scenario's path types, in this order. Write a case for every API path in the group first, then ask
+The scenario's rows have no group label: put each one in the group it fits, in this order. Write a case for every API path in the group first, then ask
 the questions in the last column of every input and step. Each "yes" the source can answer, or should, is a case.
 
 | Group | Covers | Ask |
@@ -56,15 +56,15 @@ A group with no path and no case is shown in Coverage as "Not applicable", with 
 | Priority | High: data, money, security, compliance or the main task. Medium: a secondary path. Low: unlikely or cosmetic. |
 | Input | The data class and the one thing that differs from the Given. A literal value only if the source gives it. The operation in the source's words, if it names one. Name accounts and records in words ("an expired code"), as Environment lists them; never a label such as C1. |
 | Expected | In order, as far as the source says: status · code · "message" · fields returned or not · state after. Failures also say what must not happen (no token, no record). |
-| Covers | The path and R item: `Refused: password rules · R03`. |
-| Result | `Not run`. Filled by `qa-test-execution`. |
+| Covers | The group, the path in a few words, and the R item it tests, chosen from the scenario's Requirements: `Refused: password rules · R03`. |
+| Result | `Not run`. Filled in when the case is run. |
 
 ## 5 · When the source is silent
 
 | Use | When | Written |
 |---|---|---|
 | Assumption `A-nn` | A wrong guess would not change the verdict in a way that matters | `[A-nn]` in the expected result; under Assumptions: what, why, if wrong |
-| Open question `Q-nn` | The answer changes an expected result, a severity or what ships; or sources conflict; or the path says `Outcome not stated` | `To confirm [Q-nn]` in the expected result; under Open questions: question, why it matters, who can answer, risk, cases |
+| Open question `Q-nn` | The answer changes an expected result, a severity or what ships; or sources conflict; or the path's expected result is `Not stated in the epic` | `To confirm [Q-nn]` in the expected result; under Open questions: question, why it matters, who can answer, risk, cases |
 
 The case is still written; it can't pass or fail until its `Q-nn` is answered. Ask at most 5 at a time, highest risk
 first.

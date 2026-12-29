@@ -11,6 +11,8 @@ gives the same collection.
 | Test cases document | A file or pasted text | Test case IDs, titles, conditions, expected results |
 | Request and response payloads | The user, or `qa-workspace/inputs/`: an OpenAPI file, sample JSON, a Postman export | Method, path, field names, data types, limits, response fields |
 
+- The document's Status must be `Approved`. `Draft`, any other status, or no status → stop. This applies to pasted text
+  too.
 - Use the IDs exactly as the document writes them, whatever their format.
 - The document and the payloads disagree → ask which is right. Never choose quietly.
 - **A sample payload shows a value, not a rule.** `"age": 30` suggests an integer, but not its limits or whether it is

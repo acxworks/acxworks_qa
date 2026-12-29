@@ -12,9 +12,9 @@
 <one sentence on what the epic delivers>
 <n> stories read · <n> requirement items · <n> scenarios · <n> gaps.
 
-| ID | Scenario | Actor | Surface | Risk | Covers |
+| ID | Scenario | Actor | Surface | Risk | From |
 |---|---|---|---|---|---|
-| TS01 | <who does what> | <role or system> | <API · UI · API + UI · Not stated> | <High · Medium · Low> | <R01, R02> |
+| TS01 | <who does what> | <role or system> | <API · UI · API + UI · Not stated> | <High · Medium · Low> | <issue keys> |
 
 ## Scenarios
 
@@ -27,12 +27,13 @@
 - **Risk:** <High · Medium · Low> — <reason>
 - **Starting state:** <what must be true first>
 - **Outcome:** <what is true when it succeeds>
-- **Covers:** <R01, R02>
+- **Requirements:**
+  - "<exact words of the requirement>" (<issue key>, R01)
 
-| Path type | What must be covered | Requirement |
-|---|---|---|
-| Accepted | <what happens> | R01 |
-| Refused | <what is refused, and the stated result · or "Outcome not stated"> | R02 |
+| What to test | Expected result |
+|---|---|
+| <what the actor does, in plain words> | <what must happen, as the epic states it> |
+| <what is tried> | Not stated in the epic |
 
 ## Gaps
 

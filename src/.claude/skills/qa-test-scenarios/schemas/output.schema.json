@@ -9,7 +9,7 @@
     "epic_key": {"type": "string"},
     "result": {
       "enum": ["success", "warning", "blocking"],
-      "description": "success: approved and saved, no gaps. warning: approved and saved, with gaps. blocking: a precondition failed, or the scenarios were not approved or not saved."
+      "description": "success: saved as Draft, no gaps. warning: saved as Draft, with gaps. blocking: a precondition failed, or the scenarios were not saved."
     },
     "reason": {
       "type": "string",
@@ -18,7 +18,7 @@
     "source": {"enum": ["jira", "pasted_text", "file"]},
     "saved_to": {
       "type": "array",
-      "description": "Where the approved scenarios are. More than one Jira story only when the document was split.",
+      "description": "Where the scenarios are saved. More than one Jira story only when the document was split.",
       "items": {
         "type": "object",
         "required": ["type", "location"],

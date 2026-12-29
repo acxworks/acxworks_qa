@@ -27,7 +27,7 @@ want to work on.
 |---|---|---|
 | `qa-test-scenarios` | Step 1 | Written; not yet tried on a real epic |
 | `qa-test-cases` | Step 2 | Written; not yet tried on a real scenario |
-| `qa-test-data` | Step 3 | `SKILL.md` is empty, to be written |
+| `qa-test-data` | Step 3 | Written; not yet tried on real test cases |
 | `qa-test-execution` | Step 4 | `SKILL.md` is empty, to be written |
 | `qa-unit-test-cases` | **Reference only.** Shows how we want skills written | Complete; does not go to production |
 
@@ -39,7 +39,7 @@ second is the example to learn from.
 ### 1. `qa-test-scenarios`
 
 - **Input:** a Jira epic and its child stories, read from Jira. Pasted text or a file works when Jira isn't connected.
-- **Output:** all the test scenarios for the epic, saved after approval as a QA story under the epic.
+- **Output:** all the test scenarios for the epic, saved as a QA story under the epic once the user agrees, with Status `Draft`.
 - **What a scenario is:** a thing the user or system does, not a specific check. Example: *logging in*.
 - **Must hold:** not a single scenario is missed. Every requirement in the epic should trace to at least one scenario,
   so that a gap is visible.
@@ -58,7 +58,7 @@ second is the example to learn from.
 
 ### 3. `qa-test-data`
 
-- **Input:** the test cases document, as a file or pasted text.
+- **Input:** the test cases document, as a file or pasted text. Its Status must be `Approved`; otherwise the skill stops.
 - **Knowledge provided to it:** the test data, and the API request and response payloads.
 - **Output:** a Postman collection (JSON) with all the test data, ready to import and run.
 - **Must hold:**
@@ -116,7 +116,8 @@ The reference belongs to a different workflow. These parts do not apply here unl
 - Its "nothing is saved" rule.
 - Its links to other skills, such as `architect-unit-tasks`.
 
-The shared persona it points to is in this repo, at `src/.claude/persona/qa-engineer.md`.
+The persona it points to is in this repo, at `src/.claude/persona/qa-engineer.md`. The review skill uses `qa-lead.md`, in
+the same folder.
 
 ## Still to decide
 
@@ -131,9 +132,13 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | Decision | Affects |
 |---|---|
 | The epic is read from Jira with its child stories. Pasted text or a file is the fallback. | Step 1 |
-| Approved scenarios are saved as a story under the epic, labelled `qa-test-scenarios`. | Steps 1 and 2 |
+| Scenarios are saved as a story under the epic, labelled `qa-test-scenarios`. | Steps 1 and 2 |
 | IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
-| The shared persona is `src/.claude/personas/qa-persona.md`. | All |
+| The persona is `src/.claude/persona/qa-engineer.md` for every skill except the review skill. | Steps 1 to 4 |
+| The review skill (`qa-test-case-reviewer`) uses the persona `src/.claude/persona/qa-lead.md`. | Review |
+| The review skill (`qa-test-case-reviewer`) reviews both the scenarios and the test cases. Only it sets Status to `Approved` and fills in Approved by. | All |
+| `qa-test-cases` runs only on scenarios with Status `Approved`. | Step 2 |
+| `qa-test-data` runs only on a test cases document with Status `Approved`. | Step 3 |
 | Scenarios cover API and UI. `qa-test-cases` writes cases only for API paths and lists UI paths as not covered. | Steps 2 to 4 |
 | `qa-test-cases` is invoked as `<EPIC-KEY> <scenario>`, where the scenario is its title or TS ID. | Step 2 |
 
