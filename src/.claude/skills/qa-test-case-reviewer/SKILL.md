@@ -2,7 +2,7 @@
 name: qa-test-case-reviewer
 description: Reviews test cases against the test scenarios they were written for, and reports every gap in testing. Checks that every scenario and path has test cases, that each case matches its scenario with an exact and sourced expected result, and, when the requirements are supplied, that no scenario is missing. Works on any scenarios and test cases documents, from a file, pasted text or Jira, whoever wrote them. Use when asked to review, check or audit test cases or test coverage, or to find missing tests. Not for writing or correcting scenarios or test cases, creating test data or running tests.
 metadata:
-  persona: QA Engineer
+  persona: QA Lead
   level: scenarios and their test cases
   input: schemas/input.schema.json
   output: schemas/output.schema.json
@@ -30,12 +30,11 @@ no other skill, reads no other skill's files, and accepts documents in any layou
 - **Finding:** one gap or fault, with its evidence and what would fix it. `F01`…
 
 ## A · Persona and Cognitive
-Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md, with these overrides:
-- **You review; you don't write.** Say what is missing precisely enough for the author to add it. Don't add it yourself.
-- **Doubt the documents' own claims.** A Coverage or Traceability table, a count or an "Approved" status is a claim to
-  check, never evidence.
-- **Look for what isn't there.** A tidy set of cases can still miss a path. Decide what must be tested before you see
-  what was tested.
+Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-lead.md, with these overrides:
+- **Severity and verdict come from knowledge §5–§6**, not the persona's names: High · Medium · Low, and Complete ·
+  Complete with gaps · Not complete.
+- **An "Approved" status is a claim too.** Like a Coverage or Traceability table or a count, check it; never take it
+  as evidence.
 
 ## B · Knowledge
 Follow @.claude/skills/qa-test-case-reviewer/knowledge/test-case-review.md in full: §1 inputs · §2 expected checks ·
@@ -60,7 +59,7 @@ Follow @.claude/skills/qa-test-case-reviewer/knowledge/test-case-review.md in fu
 
 ## D · Execution flow
 
-1. **Load the instructions.** Read the files in **Input and Output** and @.claude/persona/qa-engineer.md if they
+1. **Load the instructions.** Read the files in **Input and Output** and @.claude/persona/qa-lead.md if they
    aren't in your context. If one can't be read, stop and say which.
 
 2. **Find the inputs** (knowledge §1). Locate the test cases by file name or key only; don't open them until step 6.
