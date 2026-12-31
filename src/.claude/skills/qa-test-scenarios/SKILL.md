@@ -89,7 +89,8 @@ stable on a second run; §7 the closing sections; §8 the checks before showing 
      words. This is the checklist for step 6.
 
 5. **Write the scenarios** (knowledge §4–§5).
-   - Ask the §4 questions of every requirement item. Write each scenario with its paths to cover.
+   - Ask the §4 questions of every requirement item. Write each scenario with its paths to cover, and mark
+     where each path is tested: API, UI or both.
    - Record gaps and assumptions as you find them.
 
 6. **Close the document and check it** (knowledge §7–§8).

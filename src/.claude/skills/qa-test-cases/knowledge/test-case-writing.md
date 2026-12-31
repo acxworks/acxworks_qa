@@ -7,26 +7,35 @@ condition against the deployed API, with one exact expected result. A tester mus
 
 | Source | Used for |
 |---|---|
-| The scenario: Surface, Starting state, Outcome, and its paths: the rows of its What to test · Expected result table | What to test |
+| The scenario: Surface, Starting state, Outcome, and its paths: the rows of its What to test · Expected result · Tested on table | What to test |
 | Traceability rows of the R items it covers (exact words) | Expected results: status, code, message, limit, rule |
-| API contract or sample request/response payloads, if supplied | Operation, fields, types, required or optional, status codes, error shape |
 | Gaps in the scenarios document that affect it | Open questions carried over, as `Q-nn` |
-| The child story an R item cites | Only when the R item's words aren't enough, e.g. a message is cut short |
+| The user story each R item cites (the epic, if the R item comes from it) | The full context of each R item: exact rules, limits, messages, roles and fields |
 | The user's answers | An answered `Q-nn` becomes a source: "Answer to Q-nn (<who>)" |
 
-The contract and an R item disagree → an open question. Nothing else is a source: no code, no general product
-knowledge, no earlier run.
+- The story and an R item disagree → an open question.
+- The story states something about this scenario that the scenarios document doesn't cover → an open question for the
+  scenarios' author. Never add the path here.
+- Nothing else is a source: no API contract or payloads, no code, no general product knowledge, no earlier run. Name an
+  endpoint, field, type or status only if the scenario or story does; otherwise describe the input in words.
 
 ## 2 · API or UI
 
-| Surface | What this skill does |
-|---|---|
-| `API` | Every path is API. |
-| `API + UI` | Only the API part of each path. |
-| `UI` | Nothing. Stop: the scenario belongs to UI testing. |
-| `Not stated` | Decide path by path, as below. |
+Each path's **Tested on** mark decides. It was approved with the scenarios.
 
-A path is **API** when its result is a response or stored data: a status, an error code, fields returned, a record
+| Tested on | What this skill does |
+|---|---|
+| `API` | Writes cases for it. |
+| `API + UI` | Writes cases for the API part; the display goes under Not covered here. |
+| `UI` | No case. The path goes under Not covered here. |
+| `Not stated`, or no such column | Decides by the rule below. |
+
+- Every path is `UI` → stop: the scenario belongs to UI testing.
+- No Tested on column → the scenario's Surface applies to all its paths: `API` or `UI` as it says; `API + UI` or
+  `Not stated` → decide path by path.
+- A mark that doesn't fit its expected result → ask. Never change it silently.
+
+**The rule.** A path is **API** when its result is a response or stored data: a status, an error code, fields returned, a record
 created or changed, a call to another system. A path is **UI** when its result is only seen on screen: layout, a field
 highlighted, focus, navigation, a button disabled, how a message is displayed. One path can have both: the response is
 API (a case), the display is UI (Not covered here). Can't tell → ask.
@@ -61,7 +70,7 @@ A group with no path and no case is shown in Coverage as "Not applicable", with 
 | Priority | High: money, security, personal data, compliance or the main task. Medium: a secondary path. Low: unlikely or cosmetic. |
 | Input | The data class and what differs from the Given. A literal value only if a source gives it. Name accounts and records in words ("an expired code"), as Environment lists them; never a label such as C1. |
 | Expected | In order, as far as the sources say: status · code · "message" · fields returned or not · state after. A failure also says what must not happen: the reverse of the scenario's Outcome (no token, no record). |
-| Covers | The group, the path in a few words and the R item it tests, chosen from the scenario's Requirements (`Refused: password rules · R03`), a contract rule (`Contract: code is a string`), or `Checklist: <group> – <question>`. A checklist source justifies the case, never its expected result. |
+| Covers | The group, the path in a few words and the R item it tests, chosen from the scenario's Requirements (`Refused: password rules · R03`), or `Checklist: <group> – <question>`. A checklist source justifies the case, never its expected result. |
 | Result | `Not run`. Filled in when the case is run. |
 
 - A case proves one condition. It may need setup or follow-up requests (sent twice, read back).
@@ -89,16 +98,18 @@ A group with no path and no case is shown in Coverage as "Not applicable", with 
 4. Every expected result is exact; every unsourced part is tagged `[A-nn]` or `To confirm [Q-nn]`.
 5. Nothing invented: no endpoint, status, code, message, limit or value outside the sources.
 6. Every input field the sources name has a wrong-type case.
-7. Every case's Covers names a path and R item, a contract rule, or a checklist question.
+7. Every case's Covers names a path and R item, or a checklist question.
 8. IDs are stable; new ones take the next free number.
 9. Coverage has no empty row.
+10. Special setup (Environment) has a row for every case that needs a failure, two requests at once, exact timing or load,
+    and is left out if no case does.
 
 ## 7 · Worked example
 
 > Scenario TS02 "Customer applies a discount code". R01: an active code → 200 with `discountAmount` and `newTotal`.
 > R02: a code is 6–12 letters and numbers, otherwise 400 `INVALID_CODE_FORMAT`, "Enter a valid discount code." R05:
 > below the minimum spend → 422 `MIN_SPEND_NOT_MET`, "Spend £<min> or more to use this code." R15: discounts are
-> calculated by the Pricing service. Contract: `POST /cart/{cartId}/discount`, body `code` (string, required).
+> calculated by the Pricing service.
 
 **Given** A logged-in customer has a cart above the active code's minimum spend, with no code applied.
 
@@ -106,10 +117,10 @@ A group with no path and no case is shown in Coverage as "Not applicable", with 
 |---|---|---|---|---|---|---|
 | TS02-TC01 | Active code applies | High | The active code | 200 · `discountAmount` and `newTotal` present | Accepted: active code · R01 | Not run |
 | TS02-TC05 | Below minimum spend | High | The active code; the cart 1p below its minimum spend | 422 · `MIN_SPEND_NOT_MET` · "Spend £<the code's minimum> or more to use this code." · no `discountAmount` | Refused: minimum spend · R05 | Not run |
-| TS02-TC09 | Code of the wrong type | Medium | `code` sent as a number | To confirm [Q-01] · no `discountAmount` | Checklist: Refused – wrong type · Contract: code is a string | Not run |
+| TS02-TC09 | Code of the wrong type | Medium | The code sent as a number | To confirm [Q-01] · no `discountAmount` | Checklist: Refused – wrong type | Not run |
 | TS02-TC11 | 5 characters (min − 1) | Medium | A 5-character code | 400 · `INVALID_CODE_FORMAT` · "Enter a valid discount code." · no `discountAmount` | Boundary: code length · R02 | Not run |
 | TS02-TC12 | 6 characters (min) | Medium | An active 6-character code | 200 · as TC01 | Boundary: code length · R02, R01 | Not run |
 | TS02-TC22 | Pricing service down | High | The active code; Pricing stopped (Environment) | To confirm [Q-02] · no `discountAmount` | Failure: Pricing · R15 | Not run |
 
-- Q-01 (Architect): what do requests that break the contract's types return? Covers every wrong-type case.
+- Q-01 (Architect): what do requests with a value of the wrong type return? Covers every wrong-type case.
 - Q-02 (Architect): what does apply return when the Pricing service is down, and after what timeout?

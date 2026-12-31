@@ -23,6 +23,7 @@ Paths are relative to the folder that holds `.claude`.
 |---|---|
 | API workbook | `qa-workspace/inputs/cp-apis.xlsx` |
 | Facts file for the API workbook | `qa-workspace/inputs/cp-apis-facts.json` |
+| Epic or user story, when not read from Jira | `qa-workspace/inputs/` |
 | API contract or sample payloads | `qa-workspace/inputs/` |
 
 ## 2 · Before saving

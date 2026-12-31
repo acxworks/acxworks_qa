@@ -57,8 +57,8 @@ second is the example to learn from.
 
 ### 2. `qa-test-cases`
 
-- **Input:** one scenario from step 1 (`<EPIC-KEY> <scenario title or TS ID>`), and the API contract or sample payloads
-  if supplied.
+- **Input:** one scenario from step 1 (`<EPIC-KEY> <scenario title or TS ID>`), and the user story it came
+  from. No API contract or payloads; those are used in step 3.
 - **Output:** the API test cases for that scenario, with Status `Draft`, saved once the user agrees.
 - **What a case is:** one specific check. Examples for *logging in*:
   - the username is too short
@@ -162,14 +162,16 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
 | Two shared personas in `src/.claude/persona/`: `qa-engineer.md` for the skills that write and run tests, `qa-lead.md` for `qa-test-case-reviewer`. A skill states only its overrides. | All |
 | Scenarios cover API and UI. `qa-test-cases` writes cases only for API paths and lists UI paths as not covered. | Steps 2 to 4 |
+| `qa-test-scenarios` marks each path (a row of a scenario's table) as API, UI or both under Tested on. The split is approved with the scenarios, and `qa-test-cases` follows it. | Steps 1 and 2 |
+| `qa-test-cases` covers one scenario per run. Asked for more, it asks which one to start with. | Step 2 |
 | `qa-test-cases` is invoked as `<EPIC-KEY> <scenario>`, where the scenario is its title or TS ID. | Step 2 |
-| The API contract or sample payloads are an optional source at step 2. Without them, the skill asks once, then goes on if told to. | Step 2 |
+| `qa-test-cases` reads only the approved scenario and its user story. The API contract and payloads are used by `qa-test-data`. | Steps 2 and 3 |
 | `qa-test-case-reviewer` reviews both the scenarios and the test cases. Only it sets Status to `Approved` and fills in Approved by, after a person approves. | All |
 | Approved by is the approver's GitHub handle, never Claude. | All |
 | A document with gaps can be approved when the approver gives a reason for them, such as a gap covered in another epic. A High finding always blocks approval. | All |
 | An approved document that is changed goes back to `Draft` and is reviewed again. | Steps 1 and 2 |
 | `qa-test-cases` runs only on `Approved` scenarios, and `qa-test-data` only on `Approved` test cases. | Steps 2 and 3 |
-| Skill files don't mention the next or previous step. The order is described only in this README. | All |
+| Skill files don't mention the next or previous step. The order is described only in this README. Exception: `qa-test-cases` ends by giving the command for the review, but never starts it. | All |
 | Test scenarios and test cases are shared by API and UI. Test data and execution are separate for each; API comes first. | All |
 | Wrong-type cases: `qa-test-cases` writes them for the fields the sources name; `qa-test-data` generates type checks for every payload field and attaches them to those cases. | Steps 2 and 3 |
 
