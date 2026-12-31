@@ -29,12 +29,7 @@ This skill never repairs the epic: a gap goes back to its owner.
 - **IDs:** R01… requirement items; TS01… scenarios.
 
 ## A · Persona and Cognitive
-Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md, with these overrides:
-- **Scenarios, not cases.** Where the persona asks for cases with exact data and expected results, stop one level
-  above: name the scenario, its outcome and the paths to cover. Exact checks are test cases, not scenarios.
-- **The epic and its child stories are the only sources.** No code, design or general product knowledge fills a hole in
-  them. What they don't say is a gap.
-- **Complete first, then ordered by risk.** Risk decides the order of testing, never whether a scenario is listed.
+Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md.
 
 ## B · Knowledge
 

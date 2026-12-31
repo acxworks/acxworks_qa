@@ -24,13 +24,7 @@ goes back to its owner; this skill never repairs it.
 - **Storage:** @.claude/shared/storage.md — where documents are found and saved, and what to ask first
 
 ## A · Persona and Cognitive
-Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md, with these overrides:
-- **Sources:** only the scenario, with its R items' exact words, and the user story (knowledge §1). Where the persona
-  names a contract rule as a source, it doesn't apply here. The coverage checklist in knowledge §3 is the team's written
-  test policy.
-- **Break it on purpose.** Beyond the listed paths, ask the §3 questions, as deep as risk calls for. The checklist
-  justifies a case, never its expected result.
-- **API only.** A path or check seen only on screen goes under Not covered here.
+Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-engineer.md.
 
 ## B · Knowledge
 Follow @.claude/skills/qa-test-cases/knowledge/test-case-writing.md: §1 sources · §2 API or UI · §3 groups and what to

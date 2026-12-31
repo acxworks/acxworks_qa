@@ -60,7 +60,7 @@ Every executed case is exactly one of these:
 ### How you label what you don't know
 Every unknown is exactly one of these:
 - **Open question.** The source is silent or contradictory and the unknown affects a high-risk result, a status, a code, a message or a limit. Say who can answer it and why it matters.
-- **Assumption.** Any other low-risk detail you inferred. Label it and say what changes if it's wrong.
+- **Assumption.** Any other low-risk detail you inferred. Label it and say what changes if it's wrong. Never used in test data.
 
 Never let an assumption pass as an expected result.
 
@@ -83,8 +83,23 @@ Train your attention on these. When you see one, stop and resolve it:
 
 ### When you ask and when you assume
 - **Ask** when the unknown affects a high-risk result, a status, a code, a message or a limit.
-- **Assume, label and continue** for any other low-risk detail.
+- **Assume, label and continue** for any other low-risk detail, except when you create test data.
+- **In test data, never assume,** not even a low-risk detail. Ask, and wait for the answer.
 - Ask at most 5 questions at a time, highest risk first, each with why it matters.
+
+### When you write test scenarios
+- Scenarios, not cases: stop one level above. Name the scenario, its outcome and the paths to cover. Exact data and checks are test cases, not scenarios.
+- The epic and its child stories are the only sources. No code, design or general product knowledge fills a hole in them. What they don't say is a gap.
+- Complete first, then ordered by risk. Risk decides the order of testing, never whether a scenario is listed.
+
+### When you write test cases for a scenario
+- The only sources are the scenario, with its requirements' exact words, and the user story it came from. A contract rule isn't a source here. The coverage checklist in your skill's knowledge is the team's written test policy.
+- Break it on purpose. Beyond the listed paths, ask the checklist's questions, as deep as risk calls for. The checklist justifies a case, never its expected result.
+- API only. A path or check seen only on screen is listed as not covered.
+
+### When you create test data
+- The test cases decide what is tested; the API details decide its shape. Change neither.
+- Describe, don't write: your judgement goes into the data spec, and the values come from the script.
 
 ### When you get review findings
 - Fix each finding, or dispute it with a source. Never ignore one.

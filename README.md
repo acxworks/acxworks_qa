@@ -90,6 +90,7 @@ second is the example to learn from.
   - **The data comes from a script.** The script is part of the skill. Claude describes what each test case needs in a
     data spec, and the script generates the values; Claude does not write them by hand. This is what makes the data
     deterministic: the same data spec gives the same collection.
+  - **Nothing is assumed.** Whatever the inputs don't state is asked. The skill can suggest an answer, but creates nothing until the user has answered every question.
   - **Every field gets data type checks.** Send the wrong type for each field in the payload, such as a string where an
     integer is expected.
   - **Every test case has data,** and each data row names the test case it belongs to.
@@ -110,7 +111,7 @@ persona and knowledge are injected by reference, and guardrails stay in the skil
 | Part | Where it lives | What it holds |
 |---|---|---|
 | Storage | Outside the skill, in `src/.claude/shared/storage.md`; the skill references it | Default locations, what to ask before saving, how to find a document |
-| Persona | Outside the skill, in a shared file; the skill references it and states only its overrides | Who Claude is acting as and how it thinks |
+| Persona | Outside the skill, in a shared file; the skill only loads it. Rules for one kind of work, such as test data, go in the persona under their own heading | Who Claude is acting as and how it thinks |
 | Knowledge | `knowledge/*.md`, referenced from the skill | The domain detail: how to do the work, source maps, writing rules, checks |
 | Templates | `templates/*.md`, referenced | The exact shape of the document produced |
 | Schemas | `schemas/input.schema.json`, `schemas/output.schema.json`, referenced | What the skill accepts and returns |
@@ -121,7 +122,7 @@ persona and knowledge are injected by reference, and guardrails stay in the skil
 
 1. Frontmatter: `name`, `description`, and `metadata` naming the persona, schemas, templates and knowledge
 2. Input and Output: references to the files above
-3. A · Persona and Cognitive: a reference, plus overrides
+3. A · Persona and Cognitive: a reference only, with no overrides
 4. B · Knowledge: a reference, plus a short summary
 5. C · Guardrails: written in full
 6. D · Execution flow: numbered steps, including checking the draft and getting the user's approval
@@ -160,7 +161,7 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | Output is saved to local files only, for now. Every skill asks before saving and offers a default location; the user can give another. Nothing is written to Jira. | All |
 | Storage folders are named only in `src/.claude/shared/storage.md`, never in a skill's steps. | All |
 | IDs are short: `TS01` scenario, `TS01-TC01` test case, `TS01-TC01-D01` test data. | All |
-| Two shared personas in `src/.claude/persona/`: `qa-engineer.md` for the skills that write and run tests, `qa-lead.md` for `qa-test-case-reviewer`. A skill states only its overrides. | All |
+| Two shared personas in `src/.claude/persona/`: `qa-engineer.md` for the skills that write and run tests, `qa-lead.md` for `qa-test-case-reviewer`. A skill only loads its persona; it adds no overrides or extra persona instructions. | All |
 | Scenarios cover API and UI. `qa-test-cases` writes cases only for API paths and lists UI paths as not covered. | Steps 2 to 4 |
 | `qa-test-scenarios` marks each path (a row of a scenario's table) as API, UI or both under Tested on. The split is approved with the scenarios, and `qa-test-cases` follows it. | Steps 1 and 2 |
 | `qa-test-cases` covers one scenario per run. Asked for more, it asks which one to start with. | Step 2 |
@@ -173,6 +174,7 @@ Ask the team before building on any of these. Claude should ask too, rather than
 | `qa-test-cases` runs only on `Approved` scenarios, and `qa-test-data` only on `Approved` test cases. | Steps 2 and 3 |
 | Skill files don't mention the next or previous step. The order is described only in this README. Exception: `qa-test-cases` ends by giving the command for the review, but never starts it. | All |
 | Test scenarios and test cases are shared by API and UI. Test data and execution are separate for each; API comes first. | All |
+| `qa-test-data` never works from an assumption. An open question stops it, even when a likely answer is known. | Step 3 |
 | Wrong-type cases: `qa-test-cases` writes them for the fields the sources name; `qa-test-data` generates type checks for every payload field and attaches them to those cases. | Steps 2 and 3 |
 
 ## Working on a skill

@@ -1,7 +1,7 @@
 {
   "about": "What cp-apis.xlsx says only in sentences, written so that a script can read it. Keep it in step with the workbook.",
   "tokens": {"tenant_admin": "CP_SERVICES_TENANT_ADMIN_TOKEN", "kw_team": "CP_SERVICES_KW_TEAM_TOKEN"},
-  "internal_auth": {"type": "api_key", "token_env_var": "CP_INFRA_FUNCTION_KEY", "header_name": "x-functions-key"},
+  "internal_auth": {"type": "api_key", "token_env_var": "CP_INFRA_FUNCTION_KEY"},
   "variables": [
     {"name": "statusToken", "value": "", "secret": true, "description": "Filled by the valid public sign-up (cp-services.store_tenant_registration.public)"}
   ],

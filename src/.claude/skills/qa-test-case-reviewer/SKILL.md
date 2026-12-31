@@ -33,12 +33,7 @@ document. It calls no other skill, reads no other skill's files, and accepts doc
 - **Finding:** one gap or fault, with its evidence and what would fix it. `F01`…
 
 ## A · Persona and Cognitive
-Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-lead.md, with these overrides:
-- **Severity and verdict come from knowledge §5–§6**, not the persona's names: High · Medium · Low, and Complete ·
-  Complete with gaps · Not complete.
-- **The same thinking applies to scenarios.** Where the persona says test cases, in a scenarios review read scenarios.
-- **An "Approved" status is a claim too.** Like a Coverage or Traceability table or a count, check it; never take it
-  as evidence.
+Use **A · Identity** and **B · Cognitive** in @.claude/persona/qa-lead.md.
 
 ## B · Knowledge
 Follow @.claude/skills/qa-test-case-reviewer/knowledge/test-case-review.md in full: §1 inputs · §2 expected checks ·

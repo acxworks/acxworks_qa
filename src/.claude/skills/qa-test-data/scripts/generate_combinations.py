@@ -149,7 +149,9 @@ def limit_value(field, rule):
         key, step = ("min_length" if low else "max_length"), 1
     elif field["type"] in ("integer", "number"):
         key = "minimum" if low else "maximum"
-        step = 1 if field["type"] == "integer" else field.get("step", 0.01)
+        if field["type"] == "number" and rule in ("below_min", "above_max") and "step" not in field:
+            raise SpecError(f"rule '{rule}' needs 'step' on {field['path']}: the smallest difference that matters")
+        step = 1 if field["type"] == "integer" else field.get("step", 0)
     else:
         raise SpecError(f"rule '{rule}' needs a string or a number, and {field['path']} is {field['type']}")
     if key not in field:

@@ -8,7 +8,7 @@
   "properties": {
     "result": {
       "enum": ["success", "warning", "blocking"],
-      "description": "success: every test case has data and an expected result. warning: the collection was written, but some cases have no data or no stated expected result, or the inputs leave something open. blocking: nothing was written, for example because the test cases document isn't Approved."
+      "description": "success: every test case has data and an expected result. warning: the collection was written, but some cases have no data or no stated expected result, or the inputs leave something open. blocking: nothing was written, for example because the test cases document isn't Approved, or a question to the user has no answer yet."
     },
     "reason": {"type": "string", "description": "Why the result is blocking."},
     "collection_file": {
