@@ -20,9 +20,9 @@
       "type": "string",
       "description": "Optional. Path to the scenarios document, used only when the user supplies it instead of the Jira QA story."
     },
-    "contract": {
+    "user_story_file": {
       "type": "string",
-      "description": "Optional. Path to the API contract (OpenAPI) or sample request/response payloads. If absent, the skill asks once, then goes on without it if the user says so."
+      "description": "Optional. Path to the user story the scenario came from, used when the user supplies it instead of Jira. If the story can't be found, the skill asks for it and doesn't go on without it."
     }
   }
 }

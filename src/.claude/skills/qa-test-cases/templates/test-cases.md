@@ -4,7 +4,7 @@
 |---|---|
 | **Epic** | [<EPIC-KEY> <epic name>](<epic url>) |
 | **Scenario** | <TS01> · <scenario title> · Surface: <API · API + UI · Not stated> · Risk: <High · Medium · Low> |
-| **Built from** | [<scenarios story key>](<url>) or <file>, read on <date> · Contract: <file, or "none — user chose to go on without"> · <child stories opened, and why> |
+| **Built from** | [<scenarios story key>](<url>) or <file>, read on <date> · User story: <each story read, as a link or file> |
 | **Status** | Draft |
 | **Approved by** | — |
 
@@ -15,6 +15,9 @@
 covered here.
 
 ## Environment
+
+<!-- Last row: only when a case needs a system to fail, or two requests at once. One row per trigger. No such case →
+leave the row out. -->
 
 | Need | Value | Owner |
 |---|---|---|
@@ -28,7 +31,7 @@ covered here.
 
 | Item | Source | Cases |
 |---|---|---|
-| <group: what> | <R01 · contract rule · checklist> | <TS01-TC01, TS01-TC02 · Q-01> |
+| <group: what> | <R01 · checklist> | <TS01-TC01, TS01-TC02 · Q-01> |
 | <group with no path> | — | Not applicable — <reason> |
 
 ## Test cases
@@ -42,7 +45,7 @@ Failure · Quality -->
 
 | ID | Title | Priority | Input | Expected | Covers | Result |
 |---|---|---|---|---|---|---|
-| TS01-TC01 | <what it proves> | High | <data class; what differs from the Given> | <status · code · "message" · fields · state after> | <path · R01 · contract rule · Checklist: group – question> | Not run |
+| TS01-TC01 | <what it proves> | High | <data class; what differs from the Given> | <status · code · "message" · fields · state after> | <path · R01 · Checklist: group – question> | Not run |
 
 ## Assumptions
 

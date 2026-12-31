@@ -106,6 +106,7 @@ that fits another scenario is `Misplaced`. A case that no source supports is `Un
 | Are the requirements it quotes word for word? | `Mismatch` |
 | Does a source give every rule, role, number and message in it? | `Unsupported` |
 | Is each expected result stated plainly, or marked as not stated and listed under Gaps? | `Vague result`, or `Unrecorded question` |
+| If it says where each path is tested (API or screen), does that fit the path's expected result? | `Mismatch` |
 | Is it something done by a user or the system, and not only one value of another scenario? | `Misplaced` |
 | Is it different from every other scenario? | `Duplicate` |
 | Are its IDs unique, and do its references exist? | `Broken reference` |

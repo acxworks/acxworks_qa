@@ -30,10 +30,10 @@
 - **Requirements:**
   - "<exact words of the requirement>" (<issue key>, R01)
 
-| What to test | Expected result |
-|---|---|
-| <what the actor does, in plain words> | <what must happen, as the epic states it> |
-| <what is tried> | Not stated in the epic |
+| What to test | Expected result | Tested on |
+|---|---|---|
+| <what the actor does, in plain words> | <what must happen, as the epic states it> | <API · UI · API + UI · Not stated> |
+| <what is tried> | Not stated in the epic | <API · UI · API + UI · Not stated> |
 
 ## Gaps
 
