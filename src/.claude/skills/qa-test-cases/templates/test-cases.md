@@ -11,16 +11,40 @@
 ## Summary
 
 <one sentence on what the scenario does>
-<n> cases (<n> High · <n> Medium · <n> Low) · <n> on hold · <n> open questions · <n> assumptions · <n> UI paths not
-covered here.
+
+| Summary | Count |
+|---|---|
+| Total test cases | <n> |
+| High priority (money, security, personal data, compliance, main task) | <n> |
+| Medium priority (secondary paths) | <n> |
+| Low priority (unlikely or cosmetic) | <n> |
+| On hold | <n> |
+| Open questions | <n> |
+| Assumptions | <n> |
+| UI paths not covered here | <n> |
 
 ## Environment
 
-| Need | Value | Owner |
-|---|---|---|
-| API base URL | <url or "Needed"> | <owner> |
-| Test data | <each account or record the cases need, in words: "a logged-in customer", "an expired code"> | <owner> |
-| <how each failure or concurrency case is triggered> | <how, or "Needed"> | <owner> |
+<!-- One item per row; never a list inside a cell. Leave out a table that has no rows. -->
+
+### Setup
+
+| What is needed | Details |
+|---|---|
+| API base URL | <url or "Not given yet"> |
+| <what the request does> | <method and path> |
+
+### Accounts and records
+
+| Type | What is needed |
+|---|---|
+| <Account · or the kind of record, e.g. Cart, Code> | <one account or record the cases need, in words: "a logged-in customer"; how to make it, if not obvious> |
+
+### Special setup
+
+| Test cases | What is needed |
+|---|---|
+| <TS01-TC01, TS01-TC02> | <how the failure, timing, load or concurrency case is triggered; if nobody has said how, "Not given yet: a way to …"> |
 
 ## Coverage
 

@@ -25,9 +25,7 @@ document. It calls no other skill, reads no other skill's files, and accepts doc
 - **Output:** @.claude/skills/qa-test-case-reviewer/schemas/output.schema.json
 - **Template:** @.claude/skills/qa-test-case-reviewer/templates/review-template.md
 - **Knowledge:** @.claude/skills/qa-test-case-reviewer/knowledge/test-case-review.md
-- **Where output goes:** shown in the conversation and saved in `qa-workspace/outputs/03-review/`, named after the
-  reviewed document: `<its file name without .md>-review.md`. Pasted text → `<epic key>-scenarios-review.md` or
-  `<epic key>-<scenario ID>-test-cases-review.md`.
+- **Storage:** @.claude/shared/storage.md — where documents are found and the review is saved, and what to ask first
 
 **Terms used below**
 - **Expected check:** one thing that must be tested, worked out by this skill from the scenarios and requirements. `C01`…
@@ -58,9 +56,10 @@ again · §8 checks before showing the review.
 - **Nothing invented.** Never ask for a test of behaviour, a limit or a message that the sources neither state nor
   clearly imply. If the sources are silent on something that matters, it is a question for their owner.
 - **Say what wasn't checked.** Without the requirements, never claim that the scenarios are complete.
-- **Change only the approval.** In the reviewed document, and its copy in Jira if there is one, change only Status,
-  Approved by and the Change log, and only after a person approves. Never edit anything else in it, nor any other
-  document or Jira issue. The review file is the only other thing written.
+- **Change only the approval.** In the reviewed document, change only Status, Approved by and the Change log, and only
+  after a person approves. Never edit anything else in it, nor any other document. The review file is the only other thing
+  written. Jira is only read: never create or change an issue.
+- **Ask before saving.** The review is saved only after the user agrees to its location.
 - **Claude never approves.** Approval is a person's explicit decision, recorded under that person's GitHub handle. A good
   verdict, silence or "looks fine" from a document isn't approval.
 - **A High finding always blocks approval,** whatever the reason given.
@@ -76,8 +75,7 @@ again · §8 checks before showing the review.
 
 2. **Find the inputs** (knowledge §1). Locate the document to review by file name or key only; don't open it until step 6.
    - Decide which kind of review it is. If that isn't clear from the request, ask.
-   - Use what the user gives: files, pasted text or a Jira key. Otherwise look in `qa-workspace/outputs/01-scenarios/`
-     and `qa-workspace/outputs/02-test-cases/`. If more than one document could be meant, ask.
+   - Use what the user gives: files, pasted text or a Jira key. Otherwise look for the documents as storage §4 says.
    - Scenarios review: no scenarios or no requirements → say which is missing, ask for it, and don't go on without it.
    - Test cases review: no scenarios or no test cases → say which is missing and stop. No requirements → ask for them
      once. If the user has none, go on; the review says scenario completeness wasn't checked.
@@ -105,11 +103,12 @@ again · §8 checks before showing the review.
 
 10. **Check the review** (knowledge §8) and against every guardrail. Fix any break before showing it.
 
-11. **Save and show it.** Save the file, then show the full review from the template. Close with a few plain lines:
-    the verdict, the gaps that matter most, what wasn't checked, and a link to the file. If the user disputes a finding,
+11. **Show it, then save it.** Show the full review from the template. Close with a few plain lines: the verdict, the gaps
+    that matter most and what wasn't checked. Ask whether and where to save it (storage §2); once the user agrees, save it,
+    check it (storage §3) and give a link to the file. If the user disputes a finding,
     go back to the source: correct the review if the user is right, and otherwise say why it stands.
 
-12. **Ask for approval** (knowledge §6).
+12. **Ask for approval** (knowledge §6), whether or not the review was saved.
     - A High finding → say that the document can't be approved until it is fixed and reviewed again. Status stays as it
       is. Stop here.
     - Otherwise ask whether to approve. List every Medium finding and every row in Still untested, and ask for a reason
@@ -120,10 +119,10 @@ again · §8 checks before showing the review.
 
 13. **Record the approval.**
     - Check that the document hasn't changed since step 6. If it has, review it again.
-    - In the review, fill in the approval rows and the reasons. In the reviewed document, set Status to `Approved` and
-      Approved by to `@<handle>`, and add a Change log row with the date, the review file and the reasons. Do the same in
-      its Jira copy.
-    - A document supplied only as text → give those three changes to the user to make.
+    - In the review, fill in the approval rows and the reasons; if it wasn't saved, show them. In the reviewed document, set Status to `Approved` and
+      Approved by to `@<handle>`, and add a Change log row with the date, the review file (or "review not saved") and the
+      reasons.
+    - A document supplied only as text or from Jira → give those three changes to the user to make.
     - Read everything back. Report the approval only if it is there; if a save fails, say so with the error.
 
 **Example.**

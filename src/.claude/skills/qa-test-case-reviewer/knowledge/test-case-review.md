@@ -180,7 +180,7 @@ accepted.
 
 ## 7 · Reviewing again
 
-If a review of the same documents exists at the output path, read it only after step 8 of the flow, so that the new
+Look for an earlier review of the same document (storage §4). If there is one, read it only after step 8 of the flow, so that the new
 review is made afresh. Then:
 
 - Keep the ID of every finding that is still there. New findings take the next free number, whatever their severity.

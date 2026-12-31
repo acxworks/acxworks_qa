@@ -8,31 +8,32 @@
   "properties": {
     "result": {
       "enum": ["success", "warning", "blocking"],
-      "description": "success: every test case has data and an expected result. warning: the collection was written, but some cases aren't in it or have no stated expected result. blocking: nothing was written, for example because the test cases document isn't Approved."
+      "description": "success: every test case has data and an expected result. warning: the collection was written, but some cases have no data or no stated expected result, or the inputs leave something open. blocking: nothing was written, for example because the test cases document isn't Approved."
     },
     "reason": {"type": "string", "description": "Why the result is blocking."},
     "collection_file": {
       "type": "string",
       "pattern": "\\.postman_collection\\.json$",
-      "description": "Path to the Postman collection (v2.1) to import."
+      "description": "Path to the Postman collection (v2.1) with every data row, ready to import."
     },
     "data_spec_file": {
       "type": "string",
-      "pattern": "\\.data-spec\\.json$",
+      "pattern": "data-spec\\.json$",
       "description": "Path to the data spec the collection was generated from."
     },
     "counts": {
       "type": "object",
-      "required": ["test_cases", "requests", "type_checks"],
+      "required": ["test_cases", "data_rows", "type_checks"],
       "additionalProperties": false,
       "properties": {
         "test_cases": {"type": "integer", "minimum": 0, "description": "Test cases in the document."},
-        "requests": {"type": "integer", "minimum": 0, "description": "Requests in the collection, data type checks included."},
-        "type_checks": {"type": "integer", "minimum": 0, "description": "Requests that are data type checks."}
+        "data_rows": {"type": "integer", "minimum": 0, "description": "Data rows in the collection, data type checks included."},
+        "type_checks": {"type": "integer", "minimum": 0, "description": "Data rows that are data type checks."}
       }
     },
-    "not_in_collection": {
+    "no_data": {
       "type": "array",
+      "description": "Test cases without data, and why.",
       "items": {
         "type": "object",
         "required": ["test_case", "reason"],
@@ -42,12 +43,12 @@
     },
     "expected_not_stated": {
       "type": "array",
-      "description": "IDs of data rows whose check is skipped.",
+      "description": "IDs of data rows with no stated expected result.",
       "items": {"type": "string"}
     },
-    "variables_to_fill": {
+    "to_fill": {
       "type": "array",
-      "description": "Variables that need a value in Postman before running.",
+      "description": "Environment variables and variables that need a value before running.",
       "items": {"type": "string"}
     }
   },

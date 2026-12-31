@@ -1,0 +1,270 @@
+{
+  "about": "What cp-apis.xlsx says only in sentences, written so that a script can read it. Keep it in step with the workbook.",
+  "tokens": {"tenant_admin": "CP_SERVICES_TENANT_ADMIN_TOKEN", "kw_team": "CP_SERVICES_KW_TEAM_TOKEN"},
+  "internal_auth": {"type": "api_key", "token_env_var": "CP_INFRA_FUNCTION_KEY", "header_name": "x-functions-key"},
+  "variables": [
+    {"name": "statusToken", "value": "", "secret": true, "description": "Filled by the valid public sign-up (cp-services.store_tenant_registration.public)"}
+  ],
+  "error_schemas": {
+    "cp-infra": {
+      "source": "cp-infra row 4, Notes: empty payload, the statusCode (400, 503 or 500) and the reason in statusMessage",
+      "statuses": [400, 500, 503],
+      "schema": {
+        "type": "object",
+        "required": ["statusCode", "statusMessage"],
+        "properties": {"statusCode": {"type": "integer"}, "statusMessage": {"type": "string", "minLength": 1}}
+      }
+    }
+  },
+  "services": {
+    "cp-infra.store_workspace": {
+      "fields": {"workspaceKey": {"required": true, "source": "Errors"}},
+      "missing": {"workspaceKey": {"status": 400, "message_contains": "workspaceKey is missing in the input payload", "source": "cp-infra row 4, Errors"}},
+      "cases": [
+        {"id": "INVALID_KEY", "title": "Workspace key that isn't valid", "data": [{"changes": [{"field": "workspaceKey", "value": "Claims_test"}]}],
+          "expected": {"status": 400, "message_contains": "is not a valid key", "source": "cp-infra row 4, Errors"}}
+      ]
+    },
+    "cp-infra.create_group": {
+      "fields": {
+        "groupName": {"required": true, "value": "Acme_Claims_Team_Analyst{{run_id}}", "source": "Errors"},
+        "rolename": {"required": true, "value": "Acme Claims Team Business Analyst {{run_id}}", "source": "Errors"},
+        "capabilities": {"required": true, "source": "Errors"},
+        "workspace": {"required": true, "source": "Errors: 400 from kw_tools, missing workspace"},
+        "isRetry": {"type": "boolean", "include": false, "source": "Notes: Retry (reuse)"}
+      },
+      "missing": {
+        "groupName": {"status": 400, "message_contains": "groupName is missing in the input payload", "source": "cp-infra row 5, Errors"},
+        "rolename": {"status": 400, "message_contains": "rolename is missing in the input payload", "source": "cp-infra row 5, Errors"},
+        "capabilities": {"status": 400, "message_contains": "capabilities is missing in the input payload", "source": "cp-infra row 5, Errors"},
+        "workspace": {"status": 400, "source": "cp-infra row 5, Errors"}
+      },
+      "cases": [
+        {"id": "UNKNOWN_WORKSPACE", "title": "Workspace that doesn't exist", "data": [{"changes": [{"field": "workspace", "value": ["ws-0000000000000000"]}]}],
+          "expected": {"status": 400, "source": "cp-infra row 5, Errors"}},
+        {"id": "NAME_USED", "title": "Group name already used", "data": [{"title": "same name sent again"}],
+          "expected": {"status": 400, "source": "cp-infra row 5, Errors"}},
+        {"id": "RETRY", "title": "Retry reuses the group that is already there", "data": [{"changes": [{"field": "isRetry", "value": true}]}],
+          "expected": {"outcome": "success", "source": "cp-infra row 5, Notes: Retry"}}
+      ]
+    },
+    "cp-infra.delete_group": {
+      "valid_expected": {"status": 400, "message_contains": "Service delete_group is not available yet", "source": "cp-infra row 6, Notes: Today"}
+    },
+    "cp-infra.invite_user": {
+      "fields": {"companyName": {"required": true, "source": "Errors"}},
+      "missing": {"companyName": {"status": 400, "message_contains": "companyName is missing in the input payload", "source": "cp-infra row 7, Errors"}},
+      "response_nullable": ["externalLoginName"]
+    },
+    "cp-infra.get_invite_status": {
+      "fields": {"externalUserId": {"required": true, "source": "Errors"}},
+      "missing": {"externalUserId": {"status": 400, "message_contains": "externalUserId is missing in the input payload", "source": "cp-infra row 8, Errors"}},
+      "cases": [
+        {"id": "UNKNOWN_USER", "title": "User that doesn't exist", "data": [{"changes": [{"field": "externalUserId", "value": "00000000-0000-0000-0000-000000000000"}]}],
+          "expected": {"status": 400, "message_contains": "User not found with id", "source": "cp-infra row 8, Errors"}}
+      ],
+      "response_nullable": ["inviteStatus", "externalLoginName"]
+    },
+    "cp-infra.delete_guest_user": {
+      "fields": {"userId": {"required": true, "source": "Errors"}},
+      "missing": {"userId": {"status": 400, "message_contains": "userId is missing in the input payload", "source": "cp-infra row 9, Errors"}},
+      "cases": [
+        {"id": "ALREADY_GONE", "title": "User that no longer exists", "data": [{"changes": [{"field": "userId", "value": "00000000-0000-0000-0000-000000000000"}]}],
+          "expected": {"outcome": "success", "source": "cp-infra row 9, Notes: Retry"}}
+      ]
+    },
+    "cp-infra.associate_user_group": {
+      "fields": {"groupId": {"required": true, "source": "Errors"}},
+      "missing": {"groupId": {"status": 400, "message_contains": "groupId is missing in the input payload", "source": "cp-infra row 10, Errors"}},
+      "cases": [{"id": "RETRY", "title": "User already in the group", "data": [{"title": "same request again"}],
+        "expected": {"outcome": "success", "source": "cp-infra row 10, Notes: Retry"}}]
+    },
+    "cp-infra.disassociate_user_group": {
+      "fields": {"groupId": {"required": true, "source": "Errors"}},
+      "missing": {"groupId": {"status": 400, "message_contains": "groupId is missing in the input payload", "source": "cp-infra row 11, Errors"}},
+      "cases": [{"id": "RETRY", "title": "User no longer in the group", "data": [{"title": "same request again"}],
+        "expected": {"outcome": "success", "source": "cp-infra row 11, Notes: Retry"}}]
+    },
+    "cp-infra.update_group_workspaces": {
+      "cases": [{"id": "RETRY", "title": "Workspace already in the group", "data": [{"title": "same request again"}],
+        "expected": {"outcome": "success", "source": "cp-infra row 12, Notes: retry is safe"}}]
+    },
+    "cp-services.check_email_available": {
+      "fields": {"email": {"required": true, "source": "Errors"}},
+      "missing": {"email": {"outcome": "refused", "message_contains": "email is missing in the input payload", "source": "cp-services row 4, Errors"}},
+      "bad_format": {"email": {"outcome": "refused", "message_contains": "Enter a valid work email.", "source": "cp-services row 4, Errors"}},
+      "cases": [{"id": "NOT_AN_EMAIL", "title": "Text that isn't an email", "data": [{"changes": [{"field": "email", "value": "np"}]}],
+        "expected": {"outcome": "refused", "message_contains": "Enter a valid work email.", "source": "cp-services row 4, Errors"}}]
+    },
+    "cp-services.check_email_available.public": {
+      "fields": {"email": {"required": true, "source": "Errors"}},
+      "missing": {"email": {"outcome": "refused", "message_contains": "email is missing in the input payload", "source": "cp-services row 4, Errors"}},
+      "bad_format": {"email": {"outcome": "refused", "message_contains": "Enter a valid work email.", "source": "cp-services row 4, Errors"}},
+      "cases": [{"id": "NOT_AN_EMAIL", "title": "Text that isn't an email", "data": [{"changes": [{"field": "email", "value": "np"}]}],
+        "expected": {"outcome": "refused", "message_contains": "Enter a valid work email.", "source": "cp-services row 4, Errors"}}]
+    },
+    "cp-services.store_tenant_registration": {
+      "fields": {
+        "tenantId": {"unique": true, "source": "Errors: Tenant <id> already exists"},
+        "primaryContactEmail": {"unique": true, "source": "Errors: Email already registered."},
+        "workspace": {"required": true, "source": "Notes: required on a new sign-up"}
+      },
+      "missing": {"workspace": {"outcome": "refused", "source": "cp-services row 5, Notes"}},
+      "cases": [{"id": "UNKNOWN_PLAN", "title": "Plan that isn't available", "data": [{"changes": [{"field": "planCode", "value": "NO_SUCH_PLAN"}]}],
+        "expected": {"outcome": "refused", "message_contains": "Plan NO_SUCH_PLAN is not available", "source": "cp-services row 5, Errors"}}]
+    },
+    "cp-services.store_tenant_registration.public": {
+      "fields": {
+        "tenantId": {"unique": true, "source": "Errors: Tenant ID <id> is already taken"},
+        "primaryContactEmail": {"unique": true, "source": "Errors: Email already registered."},
+        "workspace": {"required": true, "source": "Notes: required on a new sign-up"}
+      },
+      "save": {"statusToken": "statusToken"},
+      "missing": {"workspace": {"outcome": "refused", "source": "cp-services row 5, Notes"}},
+      "cases": [{"id": "UNKNOWN_PLAN", "title": "Plan that isn't available", "data": [{"changes": [{"field": "planCode", "value": "NO_SUCH_PLAN"}]}],
+        "expected": {"outcome": "refused", "message_contains": "Plan NO_SUCH_PLAN is not available", "source": "cp-services row 5, Errors"}}]
+    },
+    "cp-services.get_registration_status": {"fields": {"statusToken": {"value": "{{statusToken}}", "source": "Request"}}},
+    "cp-services.get_registration_status.public": {"fields": {"statusToken": {"value": "{{statusToken}}", "source": "Request"}}},
+    "cp-services.get_tenant_registration": {
+      "cases": [{"id": "NOT_FOUND", "title": "Sign-up that doesn't exist", "data": [{"changes": [{"field": "tenantId", "value": "no-such-tenant"}]}],
+        "expected": {"outcome": "refused", "message_contains": "Registration not found with id no-such-tenant", "source": "cp-services row 7, Errors"}}]
+    },
+    "cp-services.get_tenant_registration_list": {
+      "fields": {
+        "page": {"type": "integer", "value": 1, "source": "What it does"},
+        "pageSize": {"type": "integer", "value": 20, "source": "What it does"},
+        "search": {"type": "string", "value": "initech", "source": "What it does"}
+      },
+      "response": {"anyOf": [{"type": "array"}, {"type": "object", "required": ["items", "total", "page", "pageSize"]}]}
+    },
+    "cp-services.approve_tenant_registration": {
+      "fields": {"approvalStatus": {"enum": ["APPROVED", "REJECTED"], "source": "Request and Notes"}},
+      "enum_covered": ["approvalStatus"],
+      "cases": [{"id": "REJECTED", "title": "Reject a sign-up", "data": [{"changes": [
+        {"field": "approvalStatus", "value": "REJECTED"}, {"field": "approvalReason", "rule": "missing"},
+        {"field": "rejectionReason", "rule": "extra_field", "value": "Not a real company"}]}],
+        "expected": {"outcome": "success", "source": "cp-services row 9, Notes"}}],
+      "response_optional": ["tenant", "workspace", "provisioning"]
+    },
+    "cp-services.get_tenant_list": {
+      "fields": {
+        "includeRegistrations": {"type": "boolean", "value": true, "source": "What it does"},
+        "status": {"type": "string", "value": "ACTIVE", "source": "What it does"},
+        "page": {"type": "integer", "value": 1, "source": "What it does"},
+        "pageSize": {"type": "integer", "value": 20, "source": "What it does"},
+        "search": {"type": "string", "value": "initech", "source": "What it does"}
+      },
+      "response": {"anyOf": [{"type": "array"}, {"type": "object", "required": ["items", "total", "page", "pageSize"]}]}
+    },
+    "cp-services.get_pending_counts": {
+      "response": {"type": "object", "required": ["tenants", "workspaces", "pending"], "properties": {
+        "tenants": {"type": "object", "required": ["ALL", "PENDING", "SETTING_UP", "NEEDS_ATTENTION", "ACTIVE", "CLOSED", "REJECTED", "PURGING"]},
+        "workspaces": {"type": "object", "required": ["ALL", "PENDING", "SETTING_UP", "NEEDS_ATTENTION", "ACTIVE", "CLOSED", "REJECTED", "PURGING"]},
+        "pending": {"type": "object", "required": ["tenants", "workspaces", "total"]}}}
+    },
+    "cp-services.store_workspace": {
+      "fields": {"workspaceName": {"pattern": "^[A-Z][A-Za-z0-9_]{0,99}$", "value": "Underwriting{{run_id}}", "source": "Notes: Name rule"}},
+      "cases": [
+        {"id": "LONGEST_NAME", "title": "Name of 100 characters", "data": [{"changes": [{"field": "workspaceName", "value": "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}],
+          "expected": {"outcome": "success", "source": "cp-services row 15, Notes: Name rule"}},
+        {"id": "NAME_RULE", "title": "Name that breaks the name rule", "data": [
+          {"title": "101 characters", "changes": [{"field": "workspaceName", "value": "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]},
+          {"title": "starts with a small letter", "changes": [{"field": "workspaceName", "value": "underwriting"}]},
+          {"title": "starts with a digit", "changes": [{"field": "workspaceName", "value": "1Underwriting"}]},
+          {"title": "has a space", "changes": [{"field": "workspaceName", "value": "New Business"}]},
+          {"title": "has a hyphen", "changes": [{"field": "workspaceName", "value": "New-Business"}]}],
+          "expected": {"outcome": "refused", "source": "cp-services row 15, Notes: Name rule"}}
+      ]
+    },
+    "cp-services.check_workspace_name": {
+      "fields": {"workspaceName": {"pattern": "^[A-Z][A-Za-z0-9_]{0,99}$", "source": "cp-services row 15, Notes: Name rule"}},
+      "cases": [{"id": "NAME_RULE", "title": "Name that breaks the name rule", "data": [
+        {"title": "starts with a small letter", "changes": [{"field": "workspaceName", "value": "underwriting"}]},
+        {"title": "has a space", "changes": [{"field": "workspaceName", "value": "New Business"}]}]}]
+    },
+    "cp-services.get_workspace_list": {
+      "fields": {
+        "tenantId": {"type": "string", "value": "initech", "source": "What it does"},
+        "page": {"type": "integer", "value": 1, "source": "What it does"},
+        "pageSize": {"type": "integer", "value": 20, "source": "What it does"},
+        "search": {"type": "string", "value": "Underwriting", "source": "What it does"}
+      },
+      "response": {"anyOf": [{"type": "array"}, {"type": "object", "required": ["items", "total", "page", "pageSize"]}]}
+    },
+    "cp-services.approve_workspace": {
+      "fields": {"approvalStatus": {"enum": ["APPROVED", "REJECTED"], "source": "Request and Notes"}},
+      "enum_covered": ["approvalStatus"],
+      "cases": [
+        {"id": "REJECTED", "title": "Reject a workspace", "data": [{"changes": [{"field": "approvalStatus", "value": "REJECTED"},
+          {"field": "rejectionReason", "rule": "extra_field", "value": "Not needed"}]}],
+          "expected": {"outcome": "success", "source": "cp-services row 19, Notes"}},
+        {"id": "REJECTED_NO_REASON", "title": "Reject without a reason", "data": [{"changes": [{"field": "approvalStatus", "value": "REJECTED"}]}],
+          "expected": {"outcome": "refused", "source": "cp-services row 19, Notes: rejectionReason required"}}
+      ]
+    },
+    "cp-services.close_workspace": {
+      "response": {"type": "object", "required": ["removedMembers"], "properties": {"removedMembers": {"type": "array", "items": {"type": "object", "required": ["groupId", "userId"]}}}}
+    },
+    "cp-services.store_user": {
+      "fields": {"email": {"unique": true, "source": "What it does: adds a user"}, "role": {"enum": ["Analyst", "User"], "source": "Notes"}}
+    },
+    "cp-services.get_userlist": {
+      "fields": {
+        "tenantId": {"required": true, "source": "Notes: Only tenantId is required"},
+        "role": {"enum": ["Analyst", "User"], "source": "cp-services row 22, Notes"},
+        "refresh": {"type": "boolean", "value": false, "source": "Notes"}
+      },
+      "missing": {
+        "tenantId": {"outcome": "refused", "source": "cp-services row 24, Notes"},
+        "workspaceId": {"outcome": "success", "source": "cp-services row 24, Notes"},
+        "role": {"outcome": "success", "source": "cp-services row 24, Notes"},
+        "search": {"outcome": "success", "source": "cp-services row 24, Notes"},
+        "page": {"outcome": "success", "source": "cp-services row 24, Notes"},
+        "pageSize": {"outcome": "success", "source": "cp-services row 24, Notes"},
+        "refresh": {"outcome": "success", "source": "cp-services row 24, Notes"}
+      },
+      "response": {"anyOf": [{"type": "array"}, {"type": "object", "required": ["items", "total", "page", "pageSize"]}]}
+    },
+    "cp-services.sync_invite_status": {
+      "missing": {"userId": {"outcome": "success", "source": "cp-services row 26, Notes: Without userId"}},
+      "response": {"type": "object", "required": ["state", "checked", "accepted", "failed"], "properties": {
+        "state": {"enum": ["READY", "FAILED", "SKIPPED"]}, "checked": {"type": "integer"},
+        "accepted": {"type": "array", "items": {"type": "string"}},
+        "failed": {"type": "array", "items": {"type": "object", "required": ["userId", "error", "retryable"]}}}}
+    },
+    "cp-services.deactivate_user": {
+      "response": {"type": "object", "required": ["removedGroupIds"], "properties": {"removedGroupIds": {"type": "array"}}}
+    },
+    "cp-services.store_group": {
+      "fields": {"groupName": {"value": "Initech_Claims_Reviewers{{run_id}}", "source": "Request"}, "role": {"enum": ["Analyst", "User"], "source": "cp-infra row 5, Notes: role (Analyst or User)"}},
+      "enum_covered": ["role"],
+      "cases": [
+        {"id": "ROLE_USER", "title": "Group with the role User", "data": [{"changes": [{"field": "role", "value": "User"}, {"field": "groupName", "value": "Initech_Claims_Readers{{run_id}}"}]}],
+          "expected": {"outcome": "success", "source": "cp-infra row 5, Notes"}},
+        {"id": "NAME_RULE", "title": "Name that breaks the name rules", "data": [
+          {"title": "doesn't start with the company", "changes": [{"field": "groupName", "value": "Claims_Reviewers"}]},
+          {"title": "ends with _Admin", "changes": [{"field": "groupName", "value": "Initech_Claims_Admin"}]}],
+          "expected": {"outcome": "refused", "source": "cp-services row 30, Notes: Name rules"}}
+      ]
+    },
+    "cp-services.associate_user": {
+      "sample": {"tenantId": "initech", "workspaceId": "ws-075b9f1d72726355", "groupId": "9b1c4e2a-7f3d-4c8e-a1b2-5d6e7f8a9b0c", "userId": "u-1a2b3c4d5e6f7a8b"}
+    },
+    "cp-services.disassociate_user": {
+      "sample": {"tenantId": "initech", "workspaceId": "ws-075b9f1d72726355", "groupId": "9b1c4e2a-7f3d-4c8e-a1b2-5d6e7f8a9b0c", "userId": "u-1a2b3c4d5e6f7a8b"}
+    },
+    "cp-services.change_role": {
+      "fields": {"role": {"enum": ["User", "Analyst"], "source": "What it does"}},
+      "response": {"type": "object", "required": ["tenantId", "workspaceId", "userId", "role", "membership", "removedGroupIds"]}
+    },
+    "cp-services.get_provisioning_status": {
+      "missing": {"workspaceId": {"outcome": "success", "source": "cp-services row 37, What it does: a tenant's (Flow 1) setup"}},
+      "response_optional": ["error"]
+    },
+    "cp-services.retry_provisioning": {
+      "response": {"type": "object", "required": ["provisioning", "tenant", "workspace"], "properties": {
+        "provisioning": {"type": "object", "required": ["state"]}, "tenant": {"type": "object"}, "workspace": {"type": ["object", "null"]}}}
+    }
+  }
+}

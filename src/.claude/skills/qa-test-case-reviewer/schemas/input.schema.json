@@ -1,7 +1,7 @@
 {
   "$id": "qa-test-case-reviewer/input.schema.json",
   "title": "qa-test-case-reviewer input",
-  "description": "What the review needs. A person gives this in plain words; anything missing is looked for in qa-workspace or asked for.",
+  "description": "What the review needs. A person gives this in plain words; anything missing is looked for as .claude/shared/storage.md says, or asked for.",
   "type": "object",
   "required": ["scenarios"],
   "anyOf": [

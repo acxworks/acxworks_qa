@@ -1,25 +1,37 @@
-"""Generate test data from a data spec and write it as a Postman collection (v2.1).
+"""Generate API test data from a data spec: one Postman collection, saved next to the spec.
 
 Usage:
-    python generate_combinations.py <data-spec.json> <output.postman_collection.json>
+    python generate_combinations.py <folder>/data-spec.json
 
 The spec says which rule each test case needs; this script makes the values. It uses no random values, dates or
 times, so the same spec always gives the same file. If the spec has a mistake, every mistake is listed and nothing
 is written. The spec format is in ../knowledge/test-data-writing.md, with an example in ../templates/input-format.json.
 """
-import base64
 import copy
 import json
 import os
 import re
 import sys
 import uuid
-from urllib.parse import quote
 
-SCHEMA = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+sys.dont_write_bytecode = True
+from postman_collection import envelope_schema, make_collection  # noqa: E402
+
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "acxworks-qa/qa-test-data")
 PLACES = ("body", "query", "path", "header")
 TYPES = ("string", "integer", "number", "boolean", "array", "object")
+AUTH_TYPES = ("none", "bearer", "api_key", "basic")
+AUTH_KEYS = {"type", "token_env_var", "header_name", "token"}
+WRONG_TOKEN = "invalid-token"
+CHECKS = ("status", "outcome", "message_contains", "body", "body_types", "body_absent", "headers", "max_ms")
+# Formats and kinds of character as patterns, so that every version of AJV reads the schema the same way.
+FORMAT_PATTERNS = {
+    "email": r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    "uuid": r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+    "date": r"^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+    "date-time": r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}",
+}
+KIND_PATTERNS = {"lower": "[a-z]", "upper": "[A-Z]", "digit": "[0-9]", "special": r"[^A-Za-z0-9\s]", "letter": "[A-Za-z]"}
 CHARS = {
     "lower": "abcdefghijkmnpqrstuvwxyz",
     "upper": "ABCDEFGHJKLMNPQRSTUVWXYZ",
@@ -176,6 +188,56 @@ def problem_with(field, value):
     return None
 
 
+def wrong_types(field):
+    if field["in"] == "body":
+        return WRONG_TYPES[field["type"]]
+    return WRONG_TEXT.get(field["type"], [])
+
+
+def rule_value(field, change):
+    """The value a rule gives for a field, and a short description of it."""
+    rule = change.get("rule", "value")
+    note = rule.replace("_", " ")
+    if rule == "value":
+        if "value" not in change:
+            raise SpecError(f"the change to '{change['field']}' has no value")
+        return change["value"], "= " + json.dumps(change["value"], ensure_ascii=False)
+    if rule == "length":
+        return text_of_length(field, change["length"]), f"{change['length']} characters"
+    if rule in ("below_min", "at_min", "at_max", "above_max"):
+        value = limit_value(field, rule)
+        return value, note + (f" ({len(value)} characters)" if isinstance(value, str) else f" ({value})")
+    if rule == "without":
+        kinds = change["kinds"]
+        unknown = [k for k in kinds if k not in CHARS and k != "letter"]
+        if unknown:
+            raise SpecError(f"unknown kind of character: {', '.join(unknown)}")
+        length = max(field.get("min_length", 0), 8)
+        return text_of_length(field, min(length, field.get("max_length", length)), kinds), "without " + ", ".join(kinds)
+    if rule == "empty":
+        return {"array": [], "object": {}}.get(field["type"], ""), note
+    if rule == "blank":
+        return " " * max(field.get("min_length", 0), 1), note
+    if rule == "null":
+        if field["in"] != "body":
+            raise SpecError(f"{field['path']} is sent as text, so it can't be null")
+        return None, note
+    if rule == "wrong_type":
+        options = dict(wrong_types(field))
+        if change.get("type") not in options:
+            raise SpecError(f"wrong_type for {field['path']} must be one of: {', '.join(options) or 'none'}")
+        return copy.deepcopy(options[change["type"]]), f"sent as {change['type']}"
+    if rule == "not_in_enum":
+        if not field.get("enum"):
+            raise SpecError(f"{field['path']} has no enum")
+        return (max(field["enum"]) + 1 if field["type"] in ("integer", "number") else "NOT_IN_ENUM"), note
+    if rule == "bad_format":
+        if field.get("format") not in BAD_FORMATS:
+            raise SpecError(f"give the badly formatted value for {field['path']}")
+        return BAD_FORMATS[field["format"]], note
+    raise SpecError(f"rule '{rule}' is not one of: {', '.join(RULES)}")
+
+
 # --- request data -------------------------------------------------------------------------------------------------
 
 def steps_of(path):
@@ -203,6 +265,13 @@ def set_at(root, path, value):
         while len(node) <= last:
             node.append(None)
     node[last] = value
+
+
+def get_at(root, path):
+    node = root
+    for step in steps_of(path):
+        node = node[step]
+    return node
 
 
 def remove_at(root, path):
@@ -238,51 +307,13 @@ def valid_data(request, row_number):
 
 
 def apply_change(request, data, change):
-    """Apply one change to the data and return its description."""
+    """Apply one change to the data. Returns its description."""
     rule = change.get("rule", "value")
-    if rule not in RULES:
-        raise SpecError(f"rule '{rule}' is not one of: {', '.join(RULES)}")
     if rule == "extra_field":
-        field = {"path": change["field"], "in": "body", "type": "string"}
-        value, note = change.get("value", "unexpected"), "extra field"
-    else:
-        field = find_field(request, change["field"])
-        value, note = None, rule.replace("_", " ")
-        if rule == "value":
-            if "value" not in change:
-                raise SpecError(f"the change to '{change['field']}' has no value")
-            value = change["value"]
-            note = "= " + json.dumps(value, ensure_ascii=False)
-        elif rule == "length":
-            value, note = text_of_length(field, change["length"]), f"{change['length']} characters"
-        elif rule in ("below_min", "at_min", "at_max", "above_max"):
-            value = limit_value(field, rule)
-            note += f" ({len(value)} characters)" if isinstance(value, str) else f" ({value})"
-        elif rule == "without":
-            kinds = change["kinds"]
-            unknown = [k for k in kinds if k not in CHARS and k != "letter"]
-            if unknown:
-                raise SpecError(f"unknown kind of character: {', '.join(unknown)}")
-            length = max(field.get("min_length", 0), 8)
-            value = text_of_length(field, min(length, field.get("max_length", length)), kinds)
-            note = "without " + ", ".join(kinds)
-        elif rule == "empty":
-            value = {"array": [], "object": {}}.get(field["type"], "")
-        elif rule == "blank":
-            value = " " * max(field.get("min_length", 0), 1)
-        elif rule == "wrong_type":
-            options = dict(wrong_types(field))
-            if change.get("type") not in options:
-                raise SpecError(f"wrong_type for {field['path']} must be one of: {', '.join(options) or 'none'}")
-            value, note = options[change["type"]], f"sent as {change['type']}"
-        elif rule == "not_in_enum":
-            if not field.get("enum"):
-                raise SpecError(f"{field['path']} has no enum")
-            value = max(v for v in field["enum"]) + 1 if field["type"] == "integer" else "NOT_IN_ENUM"
-        elif rule == "bad_format":
-            if field.get("format") not in BAD_FORMATS:
-                raise SpecError(f"give the badly formatted value for {field['path']}")
-            value = BAD_FORMATS[field["format"]]
+        value = change.get("value", "unexpected")
+        set_at(data["body"], change["field"], value)
+        return f"{change['field']} extra field"
+    field = find_field(request, change["field"])
     if rule == "missing":
         if field["in"] == "path":
             raise SpecError(f"{field['path']} is part of the address, so it can't be missing")
@@ -290,170 +321,150 @@ def apply_change(request, data, change):
             remove_at(data["body"], field["path"]) if field["in"] == "body" else data[field["in"]].pop(field["path"])
         except (KeyError, IndexError, TypeError):
             raise SpecError(f"{field['path']} isn't in the valid data, so it can't be removed")
-    elif field["in"] == "body":
+        return f"{field['path']} missing"
+    value, note = rule_value(field, change)
+    if field["in"] == "body":
         set_at(data["body"], field["path"], value)
     else:
-        if value is None:
-            raise SpecError(f"{field['path']} is sent as text, so it can't be null")
         data[field["in"]][field["path"]] = value
     return f"{field['path']} {note}"
 
 
-def wrong_types(field):
-    if field["in"] == "body":
-        return WRONG_TYPES[field["type"]]
-    return WRONG_TEXT.get(field["type"], [])
+# --- request schema -----------------------------------------------------------------------------------------------
+
+def request_schema(request):
+    """JSON Schema of the body, from the rules stated for its fields."""
+    root = {"type": "object", "properties": {}}
+    body = [f for f in request["fields"] if f["in"] == "body"]
+    for field in sorted(body, key=lambda f: len(steps_of(f["path"]))):
+        node, steps = root, steps_of(field["path"])
+        for step in steps:
+            parent = node
+            node = node.setdefault("items", {}) if isinstance(step, int) else \
+                node.setdefault("properties", {}).setdefault(step, {})
+        if field.get("required") and isinstance(steps[-1], str):
+            parent.setdefault("required", []).append(steps[-1])
+        node["type"] = [field["type"], "null"] if field.get("nullable") is True else field["type"]
+        if field.get("enum"):
+            node["enum"] = field["enum"] + ([None] if field.get("nullable") is True else [])
+        for key, keyword in (("min_length", "minLength"), ("max_length", "maxLength"), ("minimum", "minimum"),
+                             ("maximum", "maximum"), ("pattern", "pattern")):
+            if key in field:
+                node[keyword] = field[key]
+        patterns = [KIND_PATTERNS[kind] for kind in field.get("needs", [])]
+        if field.get("format") in FORMAT_PATTERNS:
+            patterns.append(FORMAT_PATTERNS[field["format"]])
+        if patterns:
+            node["allOf"] = [{"pattern": pattern} for pattern in patterns]
+    return root
 
 
-# --- Postman ------------------------------------------------------------------------------------------------------
+def schema_problems(schema, value, where="data"):
+    """Why a value doesn't match a schema made by request_schema. Empty when it matches."""
+    kinds = schema.get("type", [])
+    kinds = [kinds] if isinstance(kinds, str) else kinds
+    if is_variable(value) and "string" not in kinds:
+        return []  # filled in before sending, with a value of the right type
+    right = {
+        "string": isinstance(value, str), "null": value is None, "boolean": isinstance(value, bool),
+        "integer": isinstance(value, int) and not isinstance(value, bool),
+        "number": isinstance(value, (int, float)) and not isinstance(value, bool),
+        "array": isinstance(value, list), "object": isinstance(value, dict)}
+    if kinds and not any(right[kind] for kind in kinds):
+        return [f"{where} is not of type {' or '.join(kinds)}"]
+    found = []
+    if "enum" in schema and value not in schema["enum"]:
+        found.append(f"{where} is not an allowed value")
+    if isinstance(value, str):
+        found += [f"{where} is too short"] if len(value) < schema.get("minLength", 0) else []
+        found += [f"{where} is too long"] if len(value) > schema.get("maxLength", len(value)) else []
+        patterns = [schema["pattern"]] if "pattern" in schema else []
+        patterns += [rule["pattern"] for rule in schema.get("allOf", [])]
+        found += [f"{where} doesn't match {pattern}" for pattern in patterns if not re.search(pattern, value)]
+    if right["number"]:
+        found += [f"{where} is too small"] if value < schema.get("minimum", value) else []
+        found += [f"{where} is too large"] if value > schema.get("maximum", value) else []
+    if isinstance(value, dict):
+        found += [f"{where}.{name} is missing" for name in schema.get("required", []) if name not in value]
+        for name, part in schema.get("properties", {}).items():
+            if name in value:
+                found += schema_problems(part, value[name], f"{where}.{name}")
+    if isinstance(value, list) and "items" in schema:
+        for number, item in enumerate(value):
+            found += schema_problems(schema["items"], item, f"{where}[{number}]")
+    return found
 
-def as_text(value):
-    return value if isinstance(value, str) else json.dumps(value)
+
+def fill_variables(value, variables):
+    """The value with each {{variable}} that has a value replaced by it, as Postman does before sending."""
+    if isinstance(value, dict):
+        return {key: fill_variables(item, variables) for key, item in value.items()}
+    if isinstance(value, list):
+        return [fill_variables(item, variables) for item in value]
+    if isinstance(value, str) and not is_variable(value):
+        return VARIABLE.sub(lambda m: str(variables.get(m.group(1), {}).get("value", "")), value)
+    return value
 
 
-def for_url(value):
-    """Encode a value for the address, leaving {{variables}} as they are."""
-    parts = re.split(r"(\{\{[^{}]+\}\})", as_text(value))
-    return "".join(p if VARIABLE.fullmatch(p) else quote(p, safe="") for p in parts)
-
-
-def body_text(request, body):
-    """JSON text of the body. A {{variable}} in a field that isn't a string is sent without quotes."""
+def mark_raw(request, body):
+    """Mark each {{variable}} in a field that isn't a string, so that it is sent without quotes."""
     body = copy.deepcopy(body)
     for field in request["fields"]:
         if field["in"] != "body" or field["type"] == "string":
             continue
-        node = body
         try:
-            for step in steps_of(field["path"])[:-1]:
-                node = node[step]
-            last = steps_of(field["path"])[-1]
-            if is_variable(node[last]):
-                node[last] = f"@@raw:{node[last]}@@"
+            value = get_at(body, field["path"])
         except (KeyError, IndexError, TypeError):
             continue
-    text = json.dumps(body, indent=2, ensure_ascii=False)
-    return re.sub(r'"@@raw:(\{\{[^{}]+\}\})@@"', r"\1", text)
+        if is_variable(value):
+            set_at(body, field["path"], f"@@raw:{value}@@")
+    return body
 
+
+# --- authentication and expected results --------------------------------------------------------------------------
 
 def make_auth(auth):
-    kind = auth.get("type", "none")
-
-    def entry(key, value):
-        return {"key": key, "value": value, "type": "string"}
-
-    def setting(name):
-        if name in auth:
-            return auth[name]
-        if f"{name}_variable" in auth:
-            return "{{" + auth[f"{name}_variable"] + "}}"
-        raise SpecError(f"auth '{kind}' needs {name}_variable")
-
-    if kind == "none":
-        return {"type": "noauth"}
-    if kind == "bearer":
-        return {"type": "bearer", "bearer": [entry("token", setting("token"))]}
-    if kind == "basic":
-        return {"type": "basic",
-                "basic": [entry("username", setting("username")), entry("password", setting("password"))]}
-    if kind == "apikey":
-        if "key" not in auth:
-            raise SpecError("auth 'apikey' needs key, the name of the header or query parameter")
-        return {"type": "apikey", "apikey": [entry("key", auth["key"]), entry("value", setting("value")),
-                                             entry("in", auth.get("in", "header"))]}
-    raise SpecError(f"auth type '{kind}' is not one of: none, bearer, basic, apikey")
+    """The auth block. It names the environment variable that holds the token, never the token itself."""
+    kind = auth.get("type")
+    if kind not in AUTH_TYPES:
+        raise SpecError(f"auth type '{kind}' is not one of: {', '.join(AUTH_TYPES)}")
+    if set(auth) - AUTH_KEYS:
+        raise SpecError(f"auth can hold only: {', '.join(sorted(AUTH_KEYS))}")
+    if "token" in auth and auth["token"] != WRONG_TOKEN:
+        raise SpecError(f"auth token can only be '{WRONG_TOKEN}'; name the environment variable of a real one")
+    name = auth.get("token_env_var")
+    if kind != "none" and "token" not in auth and not re.fullmatch(r"[A-Z][A-Z0-9_]*", name or ""):
+        raise SpecError("auth needs token_env_var: the name of an environment variable, in capitals, digits and _")
+    if kind == "api_key" and not auth.get("header_name"):
+        raise SpecError("auth 'api_key' needs header_name, the header that carries the key")
+    return {"type": kind, "token_env_var": name, **{k: auth[k] for k in ("header_name", "token") if k in auth}}
 
 
-def make_tests(expected, data, request, save):
-    """Postman test script. With nothing stated to check, the test is skipped, so it can never pass by itself."""
-    def js(value):
-        return json.dumps(value)
-
-    def sent(value):
-        if isinstance(value, dict) and set(value) == {"$sent"}:
-            field = find_field(request, value["$sent"])
-            if field["in"] != "body":
-                return data[field["in"]][field["path"]]
-            node = data["body"]
-            for step in steps_of(field["path"]):
-                node = node[step]
-            return node
-        return value
-
-    def test(name, *lines):
-        return [f"pm.test({js(name)}, function () {{"] + [f"    {line}" for line in lines] + ["});"]
-
+def make_expected(expected, data, request):
+    """The expected result with every {"$sent": field} replaced by the value sent, or None when nothing is stated."""
     expected = expected or {}
-    unknown = set(expected) - {"status", "body", "body_types", "body_absent", "headers", "max_ms", "source"}
+    unknown = set(expected) - {*CHECKS, "source"}
     if unknown:
         raise SpecError(f"unknown expected result: {', '.join(sorted(unknown))}")
-    lines = []
-    if "status" in expected:
-        if not isinstance(expected["status"], int):
-            raise SpecError("expected status must be one whole number")
-        lines += test(f"Status is {expected['status']}", f"pm.response.to.have.status({expected['status']});")
-    for path, value in expected.get("body", {}).items():
-        value = sent(value)
-        wanted = js(value)
-        if isinstance(value, str) and VARIABLE.search(value):
-            wanted = f"pm.variables.replaceIn({wanted})"
-        lines += test(f"Body: {path} is {json.dumps(value, ensure_ascii=False)}",
-                      f"pm.expect(_.get(pm.response.json(), {js(path)})).to.eql({wanted});")
-    for path, kind in expected.get("body_types", {}).items():
+    if not any(expected.get(key) not in (None, {}, []) for key in CHECKS):
+        return None
+    if "status" in expected and (not isinstance(expected["status"], int) or isinstance(expected["status"], bool)):
+        raise SpecError("expected status must be one whole number")
+    if expected.get("outcome", "success") not in ("success", "refused"):
+        raise SpecError("expected outcome must be success or refused")
+    for kind in expected.get("body_types", {}).values():
         if kind not in TYPES:
             raise SpecError(f"body_types: '{kind}' is not a type")
-        value = f"_.get(pm.response.json(), {js(path)})"
-        check = f"pm.expect(Number.isInteger({value})).to.eql(true);" if kind == "integer" \
-            else f"pm.expect({value}).to.be.a({js(kind)});"
-        lines += test(f"Body: {path} is of type {kind}", check)
-    for path in expected.get("body_absent", []):
-        lines += test(f"Body: {path} is absent", f"pm.expect(_.has(pm.response.json(), {js(path)})).to.eql(false);")
-    for name, value in expected.get("headers", {}).items():
-        lines += test(f"Header: {name} is {value}", f"pm.expect(pm.response.headers.get({js(name)})).to.eql({js(value)});")
-    if "max_ms" in expected:
-        lines += test(f"Response takes at most {expected['max_ms']} ms",
-                      f"pm.expect(pm.response.responseTime).to.be.at.most({js(expected['max_ms'])});")
-    stated = bool(lines)
-    if not stated:
-        lines = ['pm.test.skip("Expected result not stated in the test cases", function () {});']
-    for name, path in (save or {}).items():
-        lines += [f"if (pm.response.code < 400) {{ pm.collectionVariables.set({js(name)}, "
-                  f"_.get(pm.response.json(), {js(path)})); }}"]
-    return lines, stated
+    result = copy.deepcopy(expected)
+    for path, value in result.get("body", {}).items():
+        if isinstance(value, dict) and set(value) == {"$sent"}:
+            field = find_field(request, value["$sent"])
+            source = data[field["in"]]
+            result["body"][path] = get_at(source, field["path"]) if field["in"] == "body" else source[field["path"]]
+    return result
 
 
-def make_item(collection, request, data_id, title, data, auth, tests, notes, raw_body=None):
-    path = request["path"]
-    for name, value in data["path"].items():
-        if "{" + name + "}" not in path:
-            raise SpecError(f"the path of request '{request['id']}' has no {{{name}}}")
-        path = re.sub(r"(?<!\{)\{" + re.escape(name) + r"\}(?!\})", lambda _: for_url(value), path)
-    left = re.search(r"(?<!\{)\{([^{}]+)\}(?!\})", path)
-    if left:
-        raise SpecError(f"request '{request['id']}' has no path field for {{{left.group(1)}}}")
-    query = [{"key": k, "value": for_url(v)} for k, v in data["query"].items()]
-    raw = "{{base_url}}" + path + ("?" + "&".join(f"{q['key']}={q['value']}" for q in query) if query else "")
-    url = {"raw": raw, "host": ["{{base_url}}"], "path": path.strip("/").split("/")}
-    if query:
-        url["query"] = query
-    headers = {**request.get("headers", {}), **data["header"]}
-    result = {"method": request["method"], "auth": make_auth(auth), "url": url, "description": "\n".join(notes)}
-    if raw_body is not None or any(f["in"] == "body" for f in request["fields"]):
-        if not any(h.lower() == "content-type" for h in headers):
-            headers = {"Content-Type": "application/json", **headers}
-        result["body"] = {"mode": "raw", "raw": raw_body if raw_body is not None else body_text(request, data["body"]),
-                          "options": {"raw": {"language": "json"}}}
-    result["header"] = [{"key": k, "value": as_text(v)} for k, v in headers.items()]
-    return {
-        "id": str(uuid.uuid5(NAMESPACE, f"{collection}/{data_id}")),
-        "name": f"{data_id} · {title}",
-        "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": tests}}],
-        "request": result,
-        "response": [],
-    }
-
-
-# --- the whole collection -----------------------------------------------------------------------------------------
+# --- the files ----------------------------------------------------------------------------------------------------
 
 def check_shape(spec):
     """Mistakes that would stop the rest of the script from reading the spec."""
@@ -469,11 +480,16 @@ def check_shape(spec):
         return errors
     ids = set()
     for request in spec["requests"]:
-        if not need(f"request {request.get('id', '?')}", request, "id", "method", "path", "fields"):
+        where = f"request {request.get('id', '?')}"
+        if not need(where, request, "id", "api_url", "base_path", "method", "path", "auth", "fields"):
             continue
-        if request["id"] in ids:
-            errors.append(f"request {request['id']}: used twice")
+        if request["id"].lower() in {i.lower() for i in ids}:
+            errors.append(f"{where}: used twice")
         ids.add(request["id"])
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", request["id"]):
+            errors.append(f"{where}: use only letters, digits, '.', '_' and '-'")
+        if "envelope" in request and '"$payload"' not in json.dumps(request["envelope"]):
+            errors.append(f"{where}: the envelope must hold \"$payload\" where the request data goes")
         seen = set()
         for field in request["fields"]:
             field.setdefault("in", "body")
@@ -500,13 +516,14 @@ def check_shape(spec):
         if "not_run_reason" in case:
             continue
         if need(where, case, "request", "data"):
-            if case["request"] not in ids:
-                errors.append(f"{where}: request '{case['request']}' doesn't exist")
+            for name in [case["request"]] + [row["request"] for row in case["data"] if "request" in row]:
+                if name not in ids:
+                    errors.append(f"{where}: request '{name}' doesn't exist")
             if not case["data"]:
                 errors.append(f"{where}: has no data")
     listed = spec["document_case_ids"]
     errors += [f"case {i}: is in the test cases document but not in the spec" for i in listed if i not in seen]
-    errors += [f"case {i}: is in the spec but not in the test cases document" for i in seen if i not in listed]
+    errors += [f"case {i}: is in the spec but not in the test cases document" for i in sorted(seen) if i not in listed]
     for request in spec["requests"]:
         if request.get("type_case") and request["type_case"] not in seen:
             errors.append(f"request {request.get('id')}: type_case '{request['type_case']}' doesn't exist")
@@ -514,56 +531,64 @@ def check_shape(spec):
 
 
 def build(spec):
+    """Returns the data as {request id: content}, the mistakes, and the report."""
     errors = check_shape(spec)
     if errors:
         return None, errors, None
-    name = spec["name"]
     requests = {r["id"]: r for r in spec["requests"]}
-    folders, counts, unstated, row_number = {}, {}, [], 0
+    rows = {name: [] for name in requests}
+    counts, unstated, order = {}, [], 0
 
-    def add_row(folder, owner, request, title, changes, expected, notes, auth=None, save=None, raw_body=None):
-        nonlocal row_number
-        row_number += 1
+    def add_row(owner, case_id, request, title, changes, expected, auth=None, save=None, raw_body=None):
+        nonlocal order
+        order += 1
         counts[owner] = counts.get(owner, 0) + 1
         data_id = f"{owner}-D{counts[owner]:02d}"
         try:
-            data = valid_data(request, row_number)
-            done = [apply_change(request, data, change) for change in changes]
-            tests, stated = make_tests(expected, data, request, save)
-            title = title or "; ".join(done) or "valid data"
-            notes = notes + [f"Data: {'; '.join(done) or 'valid data'}"]
-            notes += [f"Expected result from: {expected['source']}"] if (expected or {}).get("source") else []
-            item = make_item(name, request, data_id, title, data, auth or request.get("auth", {}), tests, notes, raw_body)
+            data = valid_data(request, order)
+            notes = [apply_change(request, data, change) for change in changes]
+            row = {"id": data_id, "test_case": case_id, "order": order, "title": title or "; ".join(notes),
+                   "change": "; ".join(notes) or "valid data"}
+            if auth:
+                row["auth"] = make_auth(auth)
+            for place, key in (("path", "path_values"), ("query", "query"), ("header", "headers")):
+                if data[place]:
+                    row[key] = data[place]
+            if raw_body is not None:
+                row["raw_body"] = raw_body
+            else:
+                row["data"] = data["body"]
+            row["expected"] = make_expected(expected, data, request)
+            if save:
+                row["save"] = save
         except (SpecError, KeyError, TypeError, IndexError, AttributeError) as error:
-            text = str(error) if isinstance(error, SpecError) else f"{type(error).__name__}: {error}"
-            errors.append(f"{data_id}: {text}")
+            errors.append(f"{data_id}: {error if isinstance(error, SpecError) else f'{type(error).__name__}: {error}'}")
             return
-        if not stated:
+        if row["expected"] is None:
             unstated.append(data_id)
-        folders.setdefault(folder, []).append(item)
+        rows[request["id"]].append(row)
 
     skipped = []
     for case in spec["cases"]:
         if "not_run_reason" in case:
-            skipped.append((case["id"], case["title"], case["not_run_reason"]))
+            skipped.append({"test_case": case["id"], "title": case["title"], "reason": case["not_run_reason"]})
             continue
         for row in case["data"]:
-            title = case["title"] + (f" — {row['title']}" if row.get("title") else "")
-            add_row(case.get("scenario") or "Test cases", case["id"], requests[case["request"]], title,
-                    row.get("changes", []), row.get("expected", case.get("expected")),
-                    [f"Test case: {case['id']} {case['title']}"], row.get("auth", case.get("auth")),
+            add_row(case["id"], case["id"], requests[row.get("request", case["request"])],
+                    case["title"] + (f" — {row['title']}" if row.get("title") else ""), row.get("changes", []),
+                    row.get("expected", case.get("expected")), row.get("auth", case.get("auth")),
                     row.get("save", case.get("save")), row.get("raw_body"))
 
     type_rows, no_case = 0, []
     for request in spec["requests"]:
         if request.get("type_checks", True) is False:
             continue
-        owner = request.get("type_case") or f"{request['id']}-TYPE"
-        before = row_number
+        case_id, before = request.get("type_case"), order
+        owner = case_id or f"{request['id']}-TYPE"
         for field in request["fields"]:
             if not field.get("include", True):
                 continue
-            where = field["in"] + ":" + field["path"]
+            where = f"{field['in']}:{field['path']}"
             checks = [({"field": where, "rule": "wrong_type", "type": kind}, f"{field['path']} sent as {kind}",
                        request.get("type_expected")) for kind, _ in wrong_types(field)]
             if field["in"] == "body" and field.get("nullable") is not True:
@@ -571,81 +596,123 @@ def build(spec):
                 known = request.get("type_expected") if field.get("nullable") is False else None
                 checks.append(({"field": where, "rule": "null"}, f"{field['path']} sent as null", known))
             for change, title, expected in checks:
-                add_row("Data type checks", owner, request, title, [change], expected,
-                        [f"Data type check of {field['path']} ({field['type']})"])
-        type_rows += row_number - before
-        if row_number > before and not request.get("type_case"):
+                add_row(owner, case_id, request, title, [change], expected)
+        type_rows += order - before
+        if order > before and not case_id:
             no_case.append(owner)
-    if not folders and not errors:
-        errors.append("there is nothing to run: no case has data")
 
-    variables = {"base_url": {"key": "base_url", "value": spec.get("base_url", ""), "type": "string"}}
+    variables = {"run_id": {"name": "run_id", "value": "1",
+                            "description": "Part of every value that must be unique. Change it before each new run."}}
     for variable in spec.get("variables", []):
-        if variable.get("secret") and variable.get("value"):
-            errors.append(f"variable {variable['key']}: is a secret, so its value must be left empty")
-        variables[variable["key"]] = {
-            "key": variable["key"], "value": "" if variable.get("secret") else str(variable.get("value", "")),
-            "type": "string", "description": variable.get("description", "")}
-    used = set(VARIABLE.findall(json.dumps(folders)))
-    if "run_id" in used and "run_id" not in variables:
-        variables["run_id"] = {"key": "run_id", "value": "1", "type": "string",
-                               "description": "Part of every value that must be unique. Change it before each new run."}
-    for variable in sorted(used - set(variables)):
-        errors.append(f"variable {variable}: is used but not listed in variables")
+        if "name" not in variable:
+            errors.append("variables: an entry has no name")
+        elif variable.get("secret") and variable.get("value"):
+            errors.append(f"variable {variable['name']}: is a secret, so its value must be left empty")
+        else:
+            variables[variable["name"]] = {"value": "", **variable}
+
+    files, fill_in, no_service_key, no_url, env_vars = {}, set(), [], [], set()
+    for name, request in requests.items():
+        if not rows[name] and not errors:
+            errors.append(f"request {name}: no test case uses it, so it has no data")
+            continue
+        try:
+            auth = make_auth(request["auth"])
+        except SpecError as error:
+            errors.append(f"request {name}: {error}")
+            continue
+        content = {"api_url": request["api_url"], "base_path": request["base_path"], "auth": auth,
+                   "method": request["method"], "path": request["path"]}
+        content.update({k: request[k] for k in ("service", "service_status", "envelope", "headers") if k in request})
+        content["request_schema"] = request_schema(request)
+        content.update({k: request[k] for k in ("response_schema", "error_schema") if k in request})
+        for row in rows[name]:
+            if "raw_body" in row:
+                try:
+                    whole = envelope_schema(content.get("envelope", "$payload"), content["request_schema"])
+                    sent = fill_variables(json.loads(row["raw_body"]), variables)
+                    row["matches_request_schema"] = not schema_problems(whole, sent)
+                except ValueError:
+                    row["matches_request_schema"] = False
+                continue
+            problems = schema_problems(content["request_schema"], fill_variables(row["data"], variables))
+            row["matches_request_schema"] = not problems
+            if problems and row["change"] == "valid data":
+                errors.append(f"{row['id']}: the valid data breaks the request schema: {'; '.join(problems)}")
+        used = sorted(set(VARIABLE.findall(json.dumps([content, rows[name]], ensure_ascii=False))))
+        for variable in used:
+            if variable not in variables:
+                errors.append(f"request {name}: variable {variable} is used but not listed in variables")
+            elif variables[variable]["value"] == "":
+                fill_in.add(variable)
+        content["variables"] = [variables[v] for v in used if v in variables]
+        content["cases"] = rows[name]
+        files[name] = content
+        if "service" in request and "envelope" not in request:
+            no_service_key.append(name)
+        if not request["api_url"]:
+            no_url.append(name)
+        env_vars |= {a["token_env_var"] for a in [auth] + [r["auth"] for r in rows[name] if "auth" in r]
+                     if a["token_env_var"]}
+    if not files and not errors:
+        errors.append("there is nothing to run: no case has data")
     if errors:
         return None, errors, None
-
-    about = [f"Test data for: {name}", f"Test cases from: {spec.get('source', 'not stated')}"]
-    if skipped:
-        about += ["", "Not in this collection:"] + [f"- {i} {title}: {reason}" for i, title, reason in skipped]
-    collection = {
-        "info": {"_postman_id": str(uuid.uuid5(NAMESPACE, name)), "name": name, "description": "\n".join(about),
-                 "schema": SCHEMA},
-        "item": [{"name": folder, "item": items} for folder, items in folders.items()],
-        "variable": list(variables.values()),
-    }
-    report = {
-        "requests": row_number, "type_rows": type_rows, "counts": counts, "skipped": skipped, "unstated": unstated,
-        "no_case": no_case, "fill_in": [v["key"] for v in variables.values() if v["value"] == ""],
-    }
-    return collection, [], report
+    return files, [], {
+        "rows": order, "type_rows": type_rows, "counts": counts, "skipped": skipped, "unstated": unstated,
+        "no_case": no_case, "no_service_key": no_service_key, "no_url": no_url, "fill_in": sorted(fill_in),
+        "env_vars": sorted(env_vars)}
 
 
-def main(source, target):
+def main(source):
     try:
         with open(source, encoding="utf-8-sig") as file:
             spec = json.load(file)
     except (OSError, ValueError) as error:
         sys.exit(f"Can't read {source}: {error}")
-    collection, errors, report = build(spec)
+    files, errors, report = build(spec)
     if errors:
         print(f"Nothing written. {len(errors)} problem(s) in {source}:")
         for error in errors:
             print(f"- {error}")
         sys.exit(1)
-    os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
-    with open(target, "w", encoding="utf-8", newline="\n") as file:
-        json.dump(collection, file, indent=2, ensure_ascii=False)
+    folder = os.path.dirname(os.path.abspath(source))
+    fields = {request["id"]: request for request in spec["requests"]}
+    for name, content in files.items():
+        for row in content["cases"]:
+            if "data" in row:
+                row["postman_data"] = mark_raw(fields[name], row["data"])
+    collection_file = f"{os.path.basename(folder)}.postman_collection.json"
+    with open(os.path.join(folder, collection_file), "w", encoding="utf-8", newline="\n") as file:
+        json.dump(make_collection(spec["name"], spec.get("source", "not stated"), files), file, indent=1,
+                  ensure_ascii=False)
         file.write("\n")
+    written = {os.path.basename(source), collection_file}
+    leftover = sorted(f for f in os.listdir(folder) if f.endswith(".json") and f not in written)
 
-    print(f"Wrote {target}")
-    print(f"Requests: {report['requests']} ({report['type_rows']} data type checks)")
+    print(f"Wrote {os.path.join(folder, collection_file)}")
+    print(f"Requests described: {len(files)}")
+    print(f"Data rows: {report['rows']} ({report['type_rows']} data type checks)")
     print("Rows per test case: " + ", ".join(f"{i}={n}" for i, n in report["counts"].items()))
-    for title, rows in (
-        ("Not in the collection", [f"{i} {t}: {r}" for i, t, r in report["skipped"]]),
-        ("Expected result not stated, so the check is skipped", report["unstated"]),
+    for title, lines in (
+        ("Test cases with no data", [f"{s['test_case']} {s['title']}: {s['reason']}" for s in report["skipped"]]),
+        ("Expected result not stated", report["unstated"]),
         ("Data type checks with no test case in the document", report["no_case"]),
-        ("Fill in before running", report["fill_in"]),
+        ("How the request names the service is not stated", report["no_service_key"]),
+        ("api_url is empty", report["no_url"]),
+        ("Variables to fill in before running", report["fill_in"]),
+        ("Environment variables that must hold a token or key", report["env_vars"]),
+        ("Older files in the folder, not written by this run", leftover),
     ):
-        if rows:
-            print(f"{title} ({len(rows)}):")
-            for row in rows:
-                print(f"- {row}")
+        if lines:
+            print(f"{title} ({len(lines)}):")
+            for line in lines:
+                print(f"- {line}")
 
 
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 2:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1])

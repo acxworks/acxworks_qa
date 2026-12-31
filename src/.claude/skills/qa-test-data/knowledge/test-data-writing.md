@@ -1,23 +1,54 @@
 # Knowledge: Creating test data for API test cases
 
-How to turn a test cases document into a data spec, which `scripts/generate_combinations.py` turns into a Postman
-collection. Claude decides which rule each test case needs. The script makes the values, so the same data spec always
-gives the same collection.
+How to turn a test cases document into a data spec, which `scripts/generate_combinations.py` turns into a Postman collection. Claude decides which rule each test case needs. The script makes the values, so the same data spec always gives the same collection.
 
 ## 1 · Inputs
 
 | Input | Where it comes from | Used for |
 |---|---|---|
 | Test cases document | A file or pasted text | Test case IDs, titles, conditions, expected results |
-| Request and response payloads | The user, or `qa-workspace/inputs/`: an OpenAPI file, sample JSON, a Postman export | Method, path, field names, data types, limits, response fields |
+| API details | The API workbook, unless the user gives another source | Addresses, services, field names, data types, limits, responses, errors |
 
 - The document's Status must be `Approved`. `Draft`, any other status, or no status → stop. This applies to pasted text
   too.
 - Use the IDs exactly as the document writes them, whatever their format.
-- The document and the payloads disagree → ask which is right. Never choose quietly.
+- The document can cover both API and UI. A case that is only about the screen gets a `not_run_reason`.
+- The document and the API details disagree → ask which is right. Never choose quietly.
 - **A sample payload shows a value, not a rule.** `"age": 30` suggests an integer, but not its limits or whether it is
-  required. When only a sample is given, list the data types you read from it and ask the user to confirm them.
+  required. When only a sample is given, list the data types read from it and ask the user to confirm them.
 - Real personal data in a sample is not copied. Leave the value out and let the script make one.
+
+### Reading the API workbook
+
+The workbook has three sheets. `API Endpoints` lists the address of each app. The other two, `cp-infra` and
+`cp-services`, describe the services of one app each. Read all three.
+
+| Where | Gives |
+|---|---|
+| API Endpoints: Base path | `api_url` (up to the host name) and `base_path` (the rest, or `""` when there is no more) |
+| API Endpoints: Endpoint | `method` and `path` |
+| API Endpoints: API | The kind of authentication |
+| Service | `service`, and the request `id` as `<app>.<service>` |
+| Called by | Who may call it, so which token the valid request needs, and which callers a permission case uses |
+| Request (JSON) | The fields and a sample, quoted in `samples`. Notes and What it does can name more optional fields. |
+| Response, Errors, Notes | Expected results, limits, allowed values, naming rules |
+| Status | `service_status`. Quote it. |
+
+- **The same service name can be in both apps** with a different payload. Always take the row from the right sheet.
+- **A service can have two addresses:** signed in, and public. Describe each one the test cases use as its own request,
+  the second with the ID `<app>.<service>.public`.
+- **Authentication:** signed in → `bearer`; public → `none`; function key → `api_key`. The workbook
+  doesn't say which header carries the key; `x-functions-key` is the Azure Functions standard, so report it as assumed.
+- **All services share one endpoint,** and the request names the service. The workbook doesn't show this; the user stated
+  it: `{"service": "check_email_available", "payload": {"email": "..."}}`. Put it in `envelope` (§2). The Request column
+  holds only the `payload` part.
+- **A shortened value,** such as `9b1c4e2a-...`, isn't a valid sample. Use the full value if the workbook has it
+  elsewhere; otherwise a variable.
+- **IDs in a sample** (tenant, workspace, user, group) may not exist in the environment under test. Where the record must
+  exist, use a variable, or create the record first and save its ID.
+- **Not implemented or partial:** the row's Notes say what the service does today. If the test case expects something
+  else, report the difference; don't change the expected result.
+- An empty Errors cell means that no error is stated, not that there is none.
 
 ## 2 · The data spec
 
@@ -27,15 +58,28 @@ gives the same collection.
 
 | Key | Meaning |
 |---|---|
-| `name` | Name of the collection |
+| `name` | Name of the test data |
 | `source` | The test cases document it came from |
-| `base_url` | Only if the inputs give it; otherwise `""` |
 | `document_case_ids` | Every test case ID in the document. The script stops if one has no entry in `cases`. |
 | `variables` | §6 |
-| `requests` | Each API operation, described once |
+| `requests` | Each service, described once. Each one becomes a folder in Postman. |
 | `cases` | Every test case, in the order they must run |
 
-**Request:** `id`, `method`, `path` (`/users/{id}`), `headers`, `auth`, `fields`, `type_case` and `type_expected` (§4).
+**Request**
+
+| Key | Meaning |
+|---|---|
+| `id` | `<app>.<service>` |
+| `api_url`, `base_path`, `method`, `path` | The address, in four parts. A value in the path is written `/users/{id}`. |
+| `auth` | Below |
+| `fields` | Below. `[]` when the service takes no data. |
+| `samples` | Sample requests quoted from the inputs, kept for reference |
+| `service`, `service_status` | The service's name and status, when the API has named services |
+| `envelope` | What the API expects around the data, with `"$payload"` where the data goes: `{"service": "store_user", "payload": "$payload"}`. Only as the inputs or the user state it. |
+| `response_schema` | JSON Schema of the response data when the request is accepted, from the Response column. Only the types and fields it shows. Without one, the AJV check of the response is skipped. |
+| `error_schema` | `{"statuses": [400], "schema": {...}}`: JSON Schema of the whole reply for the error codes the inputs describe |
+| `headers` | Fixed headers |
+| `type_case`, `type_expected` | §4 |
 
 **Field**
 
@@ -44,6 +88,7 @@ gives the same collection.
 | `path` | Name; nested fields as `address.city` or `items[0].qty`. List the parent object or array as its own field too. |
 | `in` | `body` (default), `query`, `path` or `header` |
 | `type` | `string`, `integer`, `number`, `boolean`, `array`, `object` |
+| `required` | `true` only when the inputs say so |
 | `nullable` | `true` or `false`, only when the inputs say so |
 | `min_length`, `max_length`, `minimum`, `maximum`, `enum`, `pattern`, `format` | Limits, as the inputs give them. Formats the script can make: `email`, `uuid`, `date`, `date-time`. |
 | `step` | For a `number`: the smallest difference that matters, such as `0.01` (the default) |
@@ -52,18 +97,20 @@ gives the same collection.
 | `value` | A valid value quoted from the inputs, or a `{{variable}}`. Needed for a `pattern` or another `format`. |
 | `include` | `false` leaves an optional field out of the valid data |
 
-**Case:** `id`, `title`, `scenario` (the folder in Postman), `request`, `data`, `expected`. A case that can't be sent as
-an API request has `id`, `title` and `not_run_reason` instead.
+**Case:** `id`, `title`, `request`, `data`, `expected`. A case that can't be sent as an API request has `id`, `title` and
+`not_run_reason` instead.
 
 **Data row,** one entry in `data`: `{}` sends the valid data unchanged. Otherwise it has `title` and `changes`, and can
-have its own `expected`, `auth` or `save`. `raw_body` replaces the whole body with exact text, for malformed JSON.
+have its own `request`, `expected`, `auth` or `save`. `raw_body` replaces the whole body with exact text, for malformed
+JSON.
 
-**Auth:** `{"type": "none"}`, or `bearer` with `token_variable`, `basic` with `username_variable` and
-`password_variable`, or `apikey` with `key` and `value_variable`. To test a wrong token, give that case
-`{"type": "bearer", "token": "invalid-token"}`.
+**Auth:** `{"type": "bearer", "token_env_var": "CP_SERVICES_KW_TEAM_TOKEN"}`. The type is `none`, `bearer`, `api_key` or
+`basic`. Name the variable `<APP>_<CALLER>_TOKEN` or `_KEY`, one for each kind of caller. An `api_key` needs
+`header_name`. To test a wrong token, give that case `{"type": "bearer", "token": "invalid-token"}`.
 
 **Using a response later:** `"save": {"order_id": "id"}` keeps `id` from the response in the variable `order_id`. List
-the variable in `variables`, and put the case that saves it first.
+the variable in `variables`, and put the case that saves it first. Services run in the order of
+`requests`, and the cases of one service in the order of `cases`.
 
 ## 3 · Which rule for which test case
 
@@ -93,7 +140,8 @@ Every row starts from valid data and changes only what the test case is about.
 - "Too short" with no limit in the inputs is a gap. Never pick a length.
 - One test case can have several rows when they prove the same rule.
 - A case that needs an earlier state (a locked account, an existing order) gets rows that create the state first, each
-  with its own `expected`. If the API can't create it, name the needed record as a variable.
+  with its own `expected`, and its own `request` when another service creates it. If the API can't create it, name the
+  needed record as a variable.
 
 ## 4 · Data type checks
 
@@ -119,11 +167,11 @@ Query, path and header values are always sent as text, so there only integer, nu
 
 ## 5 · Expected results
 
-They become the checks Postman runs.
-
-| Key | Checks |
+| Key | What must be true |
 |---|---|
 | `status` | The exact status code |
+| `outcome` | `success` (2xx) or `refused` (4xx), when the inputs say which one but give no code |
+| `message_contains` | Text the message must hold |
 | `body` | Exact values: `{"code": "INVALID_REQUEST"}` |
 | `body_types` | Only the type, for values the server makes: `{"id": "string"}` |
 | `body_absent` | Fields that must not be there |
@@ -132,23 +180,45 @@ They become the checks Postman runs.
 | `source` | Where the expected result is stated |
 
 - To check that the response returns what was sent, write `{"email": {"$sent": "email"}}`.
-- "An error is shown" is not an expected result. With no status or value stated, leave `expected` out: the request is
-  still created, its check is skipped, and the row is reported.
+- "An error is shown" is not an expected result. With no status or value stated, leave `expected` out: the row is still
+  created, its check is skipped, and it is reported.
+- With an `envelope`, the checks read `statusCode`, `statusMessage` and `payload` from the reply when it has them, and
+  otherwise the HTTP status and the whole body. `body` paths start inside `payload`.
+
+**AJV checks in the Postman collection**
+- Before sending: valid data must match the request schema, and data meant to break a stated rule must break it. The
+  script makes this schema from `fields`. Data that breaks no stated rule, such as an empty text with no stated minimum,
+  counts as matching.
+- After the response: an accepted request is checked against `response_schema`, an error against `error_schema`.
 
 ## 6 · Variables and secrets
 
-- `base_url` is always created. A `run_id` is added when a field is `unique`; change it before each new run so that the
-  values are new to the API.
-- Anything secret is listed as `{"key": "access_token", "secret": true}`. The script refuses a value for it.
+- A variable is written `{{name}}` and listed in `variables` as `name`, `value`, `description` and, when it is one,
+  `"secret": true`. The script refuses a value for a secret.
+- When the whole value is a variable and the field isn't a string, the value is sent as its own type, without quotes.
+- `run_id` is added when a field is `unique`; change it before each new run so that the values are new to the API.
+- Tokens and keys are never variables. They are environment variables, named in `auth`.
 - A password that belongs only to the test data, such as one that is too short, isn't a secret.
-- Give every variable a `description` that says what to fill in.
 
 ## 7 · Checks before reporting
 
 1. `document_case_ids` holds every ID in the document. Count them again in the document, not in the data spec.
 2. Each row tests what its test case says, and changes nothing else.
 3. Every field of every request is listed, with the type the inputs give.
-4. Every limit, message, status and path can be found in the inputs.
+4. Every address, limit, message and status can be found in the inputs.
 5. Each `not_run_reason` is true: the case really can't be sent as an API request.
 6. The script finished without problems, and the number of rows for each case is what you intended.
-7. No secret is in either file.
+7. No secret is in the data spec or the collection.
+
+## 8 · Trying the scripts without test cases
+
+Only when the user asks to try the scripts. The script writes the same kinds of check for every service in the workbook.
+Find the inputs and ask for the folder as `.claude/shared/storage.md` says, then run from the folder that holds `.claude`:
+```
+python .claude/skills/qa-test-data/scripts/spec_from_workbook.py "<API workbook>" "<facts file>" "<agreed folder>/data-spec.json"
+python .claude/skills/qa-test-data/scripts/generate_combinations.py "<agreed folder>/data-spec.json"
+```
+- The facts file holds what the workbook says only in sentences: allowed values, limits, stated errors. When the
+  workbook changes, update it, with a `source` for each fact.
+- The IDs are made from the service and the kind of check, not from a test cases document.
+- Say in the report that the data doesn't come from approved test cases.

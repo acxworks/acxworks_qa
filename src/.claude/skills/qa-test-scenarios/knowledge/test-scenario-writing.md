@@ -11,7 +11,7 @@ case writer reads one scenario and knows what to write cases for, and where each
 - **Scenario (TS01…):** one thing the user or the system does.
 - **Path:** one row in a scenario's table: something to test and its expected result, such as "The password breaks the
   rules" → "Login is refused".
-- **QA story:** the Jira story, labelled `qa-test-scenarios`, that holds the saved scenarios.
+- **QA story:** a Jira story labelled `qa-test-scenarios` or `qa-test-cases`. It holds QA output, not requirements.
 
 ## 1 · Inputs
 
@@ -22,9 +22,9 @@ case writer reads one scenario and knows what to write cases for, and where each
 | Comments on the epic and its stories | Jira | Never a source on their own. A comment that adds to or contradicts a requirement is a Gap until the user confirms it. |
 | Sub-tasks, linked issues, attachments, linked pages | Jira | Listed in Built from as not read. If a requirement depends on one ("see attached rules"), ask the user for it. |
 | Pasted text or an exported file | The user, when Jira can't be read | Replaces the Jira read. Built from says so. |
-| Existing QA story | Jira: a child of the epic labelled `qa-test-scenarios` | Read only for its IDs and earlier content (§6). **Never a source of requirements.** |
+| Earlier scenarios document | Found as the storage file says, or given by the user, also as a Jira key | Read only for its IDs and earlier content (§6). **Never a source of requirements.** |
 
-**Left out, but listed in Built from with the reason:** the QA story, and child stories closed as cancelled, duplicate
+**Left out, but listed in Built from with the reason:** any QA story, and child stories closed as cancelled, duplicate
 or won't do. If a status is unclear, ask.
 
 ## 2 · Preconditions
@@ -128,32 +128,10 @@ The saved scenarios may already have test cases and data linked to their IDs, so
 - Match requirement items and scenarios to the earlier ones by meaning, and keep their IDs.
 - New ones take the next free number. Never reuse a number.
 - A scenario that no longer applies is struck through with the reason, not deleted.
-- If someone edited the QA story by hand, keep their change or ask about it. Never overwrite it silently.
+- If someone edited the document by hand, keep their change or ask about it. Never overwrite it silently.
 - Show what was added, changed and removed before asking to save, and add a Change log row.
 
-## 7 · Where the scenarios are saved
-
-**Epic read from Jira → one QA story under the epic.**
-
-| Field | Value |
-|---|---|
-| Type | Story. If the project has no Story type, ask which to use. |
-| Parent | The epic |
-| Title | `QA: Test scenarios for <EPIC-KEY>` |
-| Label | `qa-test-scenarios` |
-| Description | The document the user agreed to, filled in from the template, with Status `Draft` |
-
-- Look for the label under the epic first. One found → update it. None → create it. Several that aren't parts of one
-  set → ask which to use.
-- Jira descriptions hold about 32,000 characters. If the document is longer, split it between scenarios into a second
-  story titled `… (part 2)` with the same label. Never shorten the content to make it fit.
-- If the project requires other fields, ask the user for them. Never make up a value.
-- Read the story back afterwards. Check that every TS and R ID is there and the tables are intact.
-
-**Epic supplied as text → `qa-workspace/outputs/01-scenarios/<EPIC-KEY>-test-scenarios.md` in the repo.** With no key, ask for a short name to use. Save
-to this file too when Jira refuses the write, and say so.
-
-## 8 · Closing sections
+## 7 · Closing sections
 
 - **Summary.** One sentence on the epic, then the counts: stories read, requirement items, scenarios, gaps.
 - **Gaps.** Every statement that is missing, unclear or contradictory: the question, where it is, who can answer it
@@ -162,7 +140,7 @@ to this file too when Jira refuses the write, and say so.
 - **Out of scope.** What the epic excludes, with its source.
 - **Traceability.** One row per requirement item: its source, its exact words, and the scenarios or Gap that cover it.
 
-## 9 · Checks before showing the draft (not written into the document)
+## 8 · Checks before showing the draft (not written into the document)
 
 1. Every child story found is in Built from, as read or as left out with a reason.
 2. Every testable statement in the epic and its stories is a requirement item. Re-read the source to check, not the list.

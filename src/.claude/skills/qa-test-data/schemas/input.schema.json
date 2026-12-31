@@ -18,20 +18,21 @@
       "minLength": 1,
       "description": "The test cases document as pasted text, including its Status, which must be Approved."
     },
-    "payload_files": {
+    "api_files": {
       "type": "array",
+      "minItems": 1,
       "items": {"type": "string", "minLength": 1},
-      "description": "Paths to the API's request and response payloads: an OpenAPI file, sample JSON or a Postman export. When neither this nor payload_text is given, qa-workspace/inputs/ is used."
+      "description": "Paths to the API's services, payloads and endpoints: an API workbook (.xlsx), an OpenAPI file or sample JSON. Without it, the API workbook named in .claude/shared/storage.md is used."
     },
-    "payload_text": {
+    "api_text": {
       "type": "string",
       "minLength": 1,
-      "description": "The request and response payloads as pasted text."
+      "description": "API details as pasted text, used together with api_files."
     },
     "name": {
       "type": "string",
       "minLength": 1,
-      "description": "Name for the collection and its files. Without it, the name comes from the test cases document."
+      "description": "Name of the test data, used for the folder offered to the user. Without it, the name comes from the test cases document."
     }
   }
 }

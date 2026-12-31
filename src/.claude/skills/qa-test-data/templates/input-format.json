@@ -1,17 +1,22 @@
 {
   "name": "Example - Create order",
   "source": "example test cases",
-  "base_url": "",
   "document_case_ids": ["TS01-TC01", "TS01-TC02", "TS01-TC03", "TS01-TC04", "TS01-TC05", "TS01-TC06", "TS01-TC07"],
-  "variables": [
-    {"key": "access_token", "secret": true, "description": "Token of a test customer"}
-  ],
+  "variables": [],
   "requests": [
     {
-      "id": "create-order",
+      "id": "shop.create_order",
+      "api_url": "https://api.example.com",
+      "base_path": "/v1",
       "method": "POST",
-      "path": "/orders",
-      "auth": {"type": "bearer", "token_variable": "access_token"},
+      "path": "/run",
+      "service": "create_order",
+      "service_status": "Done",
+      "envelope": {"service": "create_order", "payload": "$payload"},
+      "auth": {"type": "bearer", "token_env_var": "SHOP_CUSTOMER_TOKEN"},
+      "samples": [
+        {"reference": "ORDER-1", "email": "bob@shop.example", "pin": "a2345678", "items": [{"qty": 2}], "gift": false}
+      ],
       "fields": [
         {"path": "reference", "type": "string", "nullable": false, "min_length": 5, "max_length": 40, "unique": true},
         {"path": "email", "type": "string", "format": "email", "nullable": false},
@@ -27,9 +32,8 @@
   "cases": [
     {
       "id": "TS01-TC01",
-      "scenario": "TS01 Customer places an order",
       "title": "Valid order is accepted",
-      "request": "create-order",
+      "request": "shop.create_order",
       "data": [{}],
       "expected": {
         "status": 201,
@@ -40,9 +44,8 @@
     },
     {
       "id": "TS01-TC02",
-      "scenario": "TS01 Customer places an order",
       "title": "Quantity limits",
-      "request": "create-order",
+      "request": "shop.create_order",
       "data": [
         {"title": "smallest", "changes": [{"field": "items[0].qty", "rule": "at_min"}]},
         {"title": "largest", "changes": [{"field": "items[0].qty", "rule": "at_max"}]}
@@ -51,9 +54,8 @@
     },
     {
       "id": "TS01-TC03",
-      "scenario": "TS01 Customer places an order",
       "title": "Quantity outside the limits is refused",
-      "request": "create-order",
+      "request": "shop.create_order",
       "data": [
         {"title": "too small", "changes": [{"field": "items[0].qty", "rule": "below_min"}]},
         {"title": "too large", "changes": [{"field": "items[0].qty", "rule": "above_max"}]}
@@ -62,9 +64,8 @@
     },
     {
       "id": "TS01-TC04",
-      "scenario": "TS01 Customer places an order",
       "title": "PIN rules",
-      "request": "create-order",
+      "request": "shop.create_order",
       "data": [
         {"title": "too short", "changes": [{"field": "pin", "rule": "below_min"}]},
         {"title": "no digit", "changes": [{"field": "pin", "rule": "without", "kinds": ["digit"]}]},
@@ -75,19 +76,17 @@
     },
     {
       "id": "TS01-TC05",
-      "scenario": "TS01 Customer places an order",
       "title": "No token is refused",
-      "request": "create-order",
+      "request": "shop.create_order",
       "auth": {"type": "none"},
       "data": [{}],
       "expected": {"status": 401, "source": "example test cases"}
     },
     {
       "id": "TS01-TC06",
-      "scenario": "TS01 Customer places an order",
-      "title": "Extra field is refused",
-      "request": "create-order",
-      "data": [{"changes": [{"field": "colour", "rule": "extra_field"}]}],
+      "title": "Invalid fields are refused",
+      "request": "shop.create_order",
+      "data": [{"title": "extra field", "changes": [{"field": "colour", "rule": "extra_field"}]}],
       "expected": {"status": 400, "body": {"code": "INVALID_REQUEST"}, "source": "example test cases"}
     },
     {

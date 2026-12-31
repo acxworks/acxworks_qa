@@ -18,7 +18,7 @@
     },
     "scenarios_file": {
       "type": "string",
-      "description": "Optional. Path to the scenarios document, used only when the user supplies it instead of the Jira QA story."
+      "description": "Optional. Path, link or Jira key of the scenarios document. Without it, the document is looked for as .claude/shared/storage.md says."
     },
     "contract": {
       "type": "string",

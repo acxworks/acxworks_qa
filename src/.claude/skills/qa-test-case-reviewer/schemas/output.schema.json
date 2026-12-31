@@ -1,7 +1,7 @@
 {
   "$id": "qa-test-case-reviewer/output.schema.json",
   "title": "qa-test-case-reviewer output",
-  "description": "What a calling agent gets back. The full review is in the file at saved_to. Never printed as JSON unless the user asks.",
+  "description": "What a calling agent gets back. The full review is in the file at saved_to, or only in the conversation when the user chose not to save it. Never printed as JSON unless the user asks.",
   "type": "object",
   "required": ["result"],
   "additionalProperties": false,
@@ -40,7 +40,7 @@
       }
     },
     "reason": {"type": "string", "minLength": 1, "description": "Why the review was blocked."},
-    "saved_to": {"type": "string", "description": "Path of the review file."},
+    "saved_to": {"type": "string", "description": "The location the user agreed to. Left out when the review wasn't saved."},
     "requirements_checked": {
       "type": "boolean",
       "description": "False when the requirements weren't supplied, so a missing scenario could go unnoticed."
@@ -94,7 +94,7 @@
     {
       "if": {"properties": {"result": {"const": "blocked"}}},
       "then": {"required": ["reason"]},
-      "else": {"required": ["review_of", "approvals", "saved_to", "requirements_checked", "counts", "findings"]}
+      "else": {"required": ["review_of", "approvals", "requirements_checked", "counts", "findings"]}
     },
     {
       "if": {"properties": {"result": {"const": "complete"}}},
